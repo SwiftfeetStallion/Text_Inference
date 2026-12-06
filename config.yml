@@ -1,0 +1,36 @@
+
+#--- Model settings ---
+model:
+  model_type: "embeddings" # Type of the LLM (embeddings, text)
+  model_name: "multilingual-e5-small"
+  base_url: "http://localhost:8002/v1"
+  api_key: "not-needed"
+  max_retries: 3
+  timeout: 300
+  #kwargs:
+  #  temperature: 0
+
+output_dir: "output"
+
+#--- Logging settings ---
+logging:
+  stdout: true
+  log_level: "DEBUG" # Logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL)
+  # log_dir:  # Custom directory for logs (default: output_dir/logs)
+  # tensorboard_dir:  # Custom directory for tensorboard metrics (default: output_dir/tensorboard)
+
+#--- Data settings ---
+data:
+  data_dir: data/shards # Directory to store data
+  shard_size: 5000
+  # split: train # Split the data (train, test)
+
+
+#--- Inference settings ---
+process:
+  mode: "sequential" # Inference mode (sequential, multiprocessing, ray_data, ray_remote)
+  result_dir: "results/sequential"
+  batch_size: 32
+  num_workers: 4
+  max_retries: 4
+  device: "cpu"

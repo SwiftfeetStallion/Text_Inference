@@ -1,0 +1,83 @@
+services:
+  ray-head:
+    image: rayproject/ray:2.40.0
+    container_name: ray-head
+    shm_size: "4g" # shared memory size in gb
+    env_file: .env
+    ports:
+      - "8265:${RAY_DASHBOARD_PORT}"
+      - "6379:${RAY_GCS_PORT}"
+      - "10001:${RAY_CLIENT_PORT}"
+      - "8000:${RAY_SERVE_PORT}"
+    command: >
+      ray start --head
+      --port=${RAY_GCS_PORT}
+      --dashboard-host=0.0.0.0
+      --dashboard-port=${RAY_DASHBOARD_PORT}
+      --num-cpus=4
+      --block
+
+  ray-worker-1:
+    image: rayproject/ray:2.40.0
+    container_name: ray-worker-1
+    shm_size: "4g"
+    env_file: .env
+    depends_on:
+      - ray-head
+    command: >
+      ray start
+      --address=ray-head:${RAY_GCS_PORT}
+      --num-cpus=4
+      --block
+
+  ray-worker-2:
+    image: rayproject/ray:2.40.0
+    container_name: ray-worker-2
+    shm_size: "4g"
+    env_file: .env
+    depends_on:
+      - ray-head
+    command: >
+      ray start
+      --address=ray-head:${RAY_GCS_PORT}
+      --num-cpus=4
+      --block
+
+  text-model:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    container_name: text-model
+    env_file: .env
+    ports:
+      - "${TEXT_LLAMA_ARG_PORT}:${TEXT_LLAMA_ARG_PORT}"
+    command:
+      - "-hf"
+      - "${TEXT_LLAMA_ARG_HF_REPO}"
+      - "--alias"
+      - "${TEXT_LLAMA_ARG_ALIAS}"
+      - "--port"
+      - "${TEXT_LLAMA_ARG_PORT}"
+      - "--ctx-size"
+      - "${TEXT_LLAMA_ARG_CTX_SIZE}"
+      - "--threads"
+      - "${TEXT_LLAMA_ARG_THREADS}"
+    restart: unless-stopped
+
+  emb-model:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.10
+    container_name: emb-model
+    env_file: .env
+    ports:
+      - "${EMB_LLAMA_ARG_PORT}:${EMB_LLAMA_ARG_PORT}"
+    command:
+      - "--model-id"
+      - "${EMB_LLAMA_ARG_HF_REPO}"
+      - "--port"
+      - "${EMB_LLAMA_ARG_PORT}"
+      - "--served-model-name"
+      - "${EMB_LLAMA_ARG_ALIAS}"
+    volumes:
+      - e5-data:/data
+    restart: unless-stopped
+
+volumes:
+  e5-data:

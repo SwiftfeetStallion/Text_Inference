@@ -1,0 +1,107 @@
+from __future__ import annotations
+
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from pathlib import Path
+import time
+
+from text_inference.processing import process_batch
+from text_inference.storage import read_parquet, write_parquet, get_shards
+from text_inference.utils import log_mt, register_time_mt
+from text_inference.metrics import MetricsLogger
+
+import logging
+import threading
+import psutil, os
+
+logger = logging.getLogger(__name__)
+
+
+
+def process_shard(input_path: str, output_path: str,
+                  model, batch_size: int=64, model_kwargs: dict=None) -> int:
+
+    if Path(output_path).exists():
+        return 0
+    
+    process = psutil.Process(os.getpid())
+    
+    log_mt(logger, f"Thread {threading.current_thread().name}. Processing shard {Path(input_path).name}")
+
+    dataset_name = [item for item in ["gazeta", "ag_news", "amazon_polarity"] 
+                    if Path(input_path).name.startswith(item)][0]
+
+    #records = read_parquet(input_path)
+    records, read_time = register_time_mt(read_parquet, input_path)
+
+    log_mt(logger, f"Thread {threading.current_thread().name}. Read {len(records)} records from the shard path")
+
+    output = []
+    started = time.perf_counter()
+    for start in range(0, len(records), batch_size):
+        output.extend(
+            process_batch(
+                records[start : start + batch_size],
+                model, dataset_name=dataset_name, **model_kwargs))
+
+    #write_parquet(output, output_path)
+    _, write_time = register_time_mt(write_parquet, output, output_path)
+    log_mt(logger, f"Thread {threading.current_thread().name}. Shard was proccessed and saved. Result: {output}")
+
+    return {
+        "total": len(output),
+        "read_time": read_time,
+        "write_time": write_time,
+        "total_time": time.perf_counter() - started,
+        "memory": process.memory_info().rss / (1024 ** 2)
+    }
+
+
+def run_multiprocessing(
+    input_dir: str | Path,
+    output_dir: str | Path,
+    tb_dir: str | Path,
+    model,
+    num_workers: int = 4,
+    batch_size: int = 64,
+    model_kwargs: dict=None) -> dict:
+
+    tb_logger = MetricsLogger(tb_dir)
+
+    started = time.perf_counter()
+    shards = get_shards(input_dir)
+    paths = [
+        (str(shard_path), str(Path(output_dir) / Path(shard_path).name))
+        for shard_path in shards
+    ]
+
+    total_records = 0
+
+    with ProcessPoolExecutor(max_workers=num_workers) as executor:
+        futures = [
+            executor.submit(process_shard,
+                            input_path, output_path,
+                            model, batch_size, model_kwargs)
+            for input_path, output_path in paths
+        ]
+
+    for step, f in enumerate(as_completed(futures)):
+        result = f.result()
+        tb_logger.log("performance/shard_reading_time", result["read_time"], step)
+        tb_logger.log("performance/shard_writing_time", result["write_time"], step)
+        tb_logger.log_throughput(result["total"], result["total_time"], step)
+        tb_logger.log(f"memory/stack_size_mb", result["memory"], step)
+        total_records += result["total"]
+
+
+    elapsed = time.perf_counter() - started
+    tb_logger.log("performance/execution_time", elapsed)
+    tb_logger.log("performance/throughput", total_records / elapsed if elapsed else 0.0)
+    tb_logger.close()
+
+    return {
+        "backend": "multiprocessing",
+        "workers": num_workers,
+        "records_processed": total_records,
+        "elapsed_seconds": elapsed,
+        "throughput_records_per_second": total_records / elapsed if elapsed else 0.0
+    }
