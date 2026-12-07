@@ -3,7 +3,7 @@
 model:
   model_type: "embeddings" # Type of the LLM (embeddings, text)
   model_name: "multilingual-e5-small"
-  base_url: "http://localhost:8002/v1"
+  base_url: "http://localhost:8002/v1" # "http://emb-model:8002/v1" for ray_remote
   api_key: "not-needed"
   max_retries: 3
   timeout: 300
@@ -28,9 +28,10 @@ data:
 
 #--- Inference settings ---
 process:
-  mode: "sequential" # Inference mode (sequential, multiprocessing, ray_data, ray_remote)
-  result_dir: "results/sequential"
+  mode: "multiprocessing" # Inference mode (sequential, multiprocessing, ray_data, ray_remote)
+  result_dir: "results/multiprocessing"
   batch_size: 32
   num_workers: 4
   max_retries: 4
+  early_stop: 2 # number of shards to process
   device: "cpu"

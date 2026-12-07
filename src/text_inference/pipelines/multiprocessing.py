@@ -6,7 +6,7 @@ import time
 
 from text_inference.processing import process_batch
 from text_inference.storage import read_parquet, write_parquet, get_shards
-from text_inference.utils import log_mt, register_time_mt
+from text_inference.utils import log_mt, register_time_mt, get_model
 from text_inference.metrics import MetricsLogger
 
 import logging
@@ -18,10 +18,12 @@ logger = logging.getLogger(__name__)
 
 
 def process_shard(input_path: str, output_path: str,
-                  model, batch_size: int=64, model_kwargs: dict=None) -> int:
+                  config, batch_size: int=64, model_kwargs: dict=None) -> int:
 
     if Path(output_path).exists():
-        return 0
+        return None
+
+    model = get_model(config)
     
     process = psutil.Process(os.getpid())
     
@@ -60,10 +62,11 @@ def run_multiprocessing(
     input_dir: str | Path,
     output_dir: str | Path,
     tb_dir: str | Path,
-    model,
+    config,
     num_workers: int = 4,
     batch_size: int = 64,
-    model_kwargs: dict=None) -> dict:
+    model_kwargs: dict=None,
+    early_stop: int=None) -> dict:
 
     tb_logger = MetricsLogger(tb_dir)
 
@@ -74,18 +77,24 @@ def run_multiprocessing(
         for shard_path in shards
     ]
 
+    if early_stop:
+        paths = paths[:early_stop]
+        logger.info(f"Will process only {early_stop} shards according to the early stopping condition")
+
     total_records = 0
 
     with ProcessPoolExecutor(max_workers=num_workers) as executor:
         futures = [
             executor.submit(process_shard,
                             input_path, output_path,
-                            model, batch_size, model_kwargs)
+                            config, batch_size, model_kwargs)
             for input_path, output_path in paths
         ]
 
-    for step, f in enumerate(as_completed(futures)):
-        result = f.result()
+    for step, future in enumerate(as_completed(futures)):
+        result = future.result()
+        if not result:
+            continue
         tb_logger.log("performance/shard_reading_time", result["read_time"], step)
         tb_logger.log("performance/shard_writing_time", result["write_time"], step)
         tb_logger.log_throughput(result["total"], result["total_time"], step)

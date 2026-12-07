@@ -10,6 +10,7 @@ ray[default]>=2.30
 openai>=1.30
 tensorboard>=2.16
 tqdm>=4.66
+dacite
 
 [dev]
 pytest>=8.0

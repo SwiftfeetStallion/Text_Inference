@@ -29,6 +29,7 @@ class ProcessConfig:
     num_workers: int=4
     max_retries: int=4
     device: str="cpu"
+    early_stop: int=1
 
 @dataclass
 class LogConfig:

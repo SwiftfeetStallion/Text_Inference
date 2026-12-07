@@ -16,138 +16,48 @@ Requires-Dist: ray[default]>=2.30
 Requires-Dist: openai>=1.30
 Requires-Dist: tensorboard>=2.16
 Requires-Dist: tqdm>=4.66
+Requires-Dist: dacite
 Provides-Extra: dev
 Requires-Dist: pytest>=8.0; extra == "dev"
 Requires-Dist: pytest-cov>=5.0; extra == "dev"
 Requires-Dist: ruff>=0.5; extra == "dev"
 
-# Distributed inference benchmark — Stage 1
+# Распределённый пакетный inference на Ray
 
-This starter implements the first baseline: canonical records, deterministic Parquet
-shards, a shared `process_batch` contract, sequential inference, multiprocessing
-inference, and small mock-model tests.
 
-## 1. Environment
+## Установка
 
 Python 3.10 or 3.11 is recommended.
 
 ```bash
-python -m venv .venv
-# Linux/macOS
-source .venv/bin/activate
-# Windows PowerShell
-# .venv\\Scripts\\Activate.ps1
+cd RayProject
+python -m venv env
+env\Scripts\Activate.ps1
 
-pip install -e ".[dev]"
+docker-compose up -d
+pip install -e .
 ```
 
-For CPU-only PyTorch, install the appropriate CPU wheel from the official PyTorch
-installation selector before installing the remaining dependencies if necessary.
 
-## 2. Prepare data
+## Сбор данных
 
 ```bash
-python -m inference_bench.data.prepare_hf \
-  --output-dir data/shards \
-  --shard-size 5000 \
-  --limit-per-dataset 10000
+python src/text_inference/data/collect_data.py
 ```
 
-The initial limit is intentionally small. Confirm dataset access, splits, and
-column mapping before downloading the full corpus. Dataset repository names and
-available splits can change; adjust the source list if Hugging Face reports a
-different configuration.
 
-Canonical schema:
 
-- `id`: stable source-prefixed record ID
-- `source`: dataset name
-- `text`: normalized input text
-- `source_label`: optional original dataset label
-
-## 3. Run tests
+## 3. Запуск тестов
 
 ```bash
 pytest -q
 ```
 
-Tests use a mock encoder and do not download a model.
 
-## 4. Run the baselines
-
-Sequential:
+## 4. Запуск inference
 
 ```bash
-python scripts/run_sequential.py --input-dir data/shards --output-dir results/sequential
+python scripts/run_inference.py
 ```
 
-Multiprocessing:
-
-```bash
-python scripts/run_multiprocessing.py --input-dir data/shards \
-  --output-dir results/multiprocessing --workers 4
-```
-
-The multiprocessing version passes shard paths to workers, not lists of text.
-Each process loads its own model once in the worker initializer. This deliberately
-measures a practical file-sharded architecture and avoids serializing the corpus
-through the process pool.
-
-## 5. Benchmarking rules
-
-- Use the exact same input shard set for each backend.
-- Use separate output directories for each run.
-- Record cold end-to-end time and warm steady-state time separately.
-- Run at least three repetitions and report median and spread.
-- Do not compare runs with different CPU quotas, thread counts, batch sizes,
-  model versions, or tokenization settings.
-- Record `torch.get_num_threads()` and the number of worker processes.
-- Count records from output Parquet files; do not infer completion from submitted
-  futures alone.
-
-## 6. Current limitations / next tasks
-
-1. Add a benchmark harness that records startup, inference, write time, RSS, and
-   CPU utilization separately.
-2. Add a manifest with input shard checksums and output row counts. Existing
-   output-file skipping is a useful first idempotency layer, but production
-   recovery should validate manifests rather than trust file existence.
-3. Add a streaming Parquet reader/writer so a large shard is not fully materialized
-   in RAM.
-4. Validate the Gazeta dataset schema and split against the current Hugging Face
-   repository before the full download.
-5. Add Ray Core and Ray Data using the same canonical record schema.
-6. Add the Qwen annotation workload as a separate benchmark.
-
-## Important methodological note
-
-The `asyncio` baseline should not call CPU-bound embedding inference directly in
-the event loop. It belongs in the later LLM-server experiment, where asyncio
-concurrently schedules network requests to an inference service.
-
-
-## Windows CPU profile (16 GB RAM, Python 3.10)
-
-The supplied defaults are deliberately conservative:
-- 2 worker processes for the first multiprocessing run
-- inference batch size 32
-- one PyTorch intra-op thread per worker (configured in the worker initializer)
-
-Start with a small dataset sample and check Windows Task Manager memory usage.
-Only test 4 workers after the 2-worker run completes without memory pressure.
-The CPU model is not yet known, so do not assume that more workers will improve
-throughput. Obtain the CPU model in PowerShell with:
-
-```powershell
-Get-CimInstance Win32_Processor | Select-Object -ExpandProperty Name
-```
-
-Use the Python 3.10 launcher explicitly when creating the environment:
-
-```powershell
-py -3.10 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install torch --index-url https://download.pytorch.org/whl/cpu
-pip install -e ".[dev]"
-```
+Все параметры запуска настраиваются в файле **config.yml**.

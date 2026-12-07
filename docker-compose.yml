@@ -1,9 +1,13 @@
 services:
   ray-head:
-    image: rayproject/ray:2.40.0
+    #image: rayproject/ray:2.61.0
+    build: .
+    image: ray:2.61.0
     container_name: ray-head
     shm_size: "4g" # shared memory size in gb
     env_file: .env
+    volumes:
+      - ./output:/app/output
     ports:
       - "8265:${RAY_DASHBOARD_PORT}"
       - "6379:${RAY_GCS_PORT}"
@@ -18,10 +22,13 @@ services:
       --block
 
   ray-worker-1:
-    image: rayproject/ray:2.40.0
+    build: .
+    image: ray:2.61.0
     container_name: ray-worker-1
     shm_size: "4g"
     env_file: .env
+    volumes:
+      - ./output:/app/output
     depends_on:
       - ray-head
     command: >
@@ -31,10 +38,13 @@ services:
       --block
 
   ray-worker-2:
-    image: rayproject/ray:2.40.0
+    build: .
+    image: ray:2.61.0
     container_name: ray-worker-2
     shm_size: "4g"
     env_file: .env
+    volumes:
+      - ./output:/app/output
     depends_on:
       - ray-head
     command: >

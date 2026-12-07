@@ -26,21 +26,16 @@ def process_batch(batch: Sequence[dict], model: Model, dataset_name: str, *args,
 
 
 class BatchProcessor():
-    def __init__(self, config: ModelConfig, model: str="embeddings"):
+    def __init__(self, config: ModelConfig, model_type: str="embeddings"):
 
-        if model == "embeddings":
+        if model_type == "embeddings":
             self.model = EmbeddingModel(config)
         else:
             self.model = TextModel(config)
 
-    def _call__(self, batch: Sequence[dict], dataset_name: str, *args, **kwargs):
-        texts = [row["text"] for row in batch]
+    def __call__(self, batch: dict, dataset_name: str, *args, **kwargs):
+        texts = batch["text"]
         output = self.model(texts, dataset_name, *args, **kwargs)
-    
-        result = []
-    
-        for i, out in enumerate(output):
-            result.append(dict(batch[i]))
-            result[i]["output"] = out
-    
-        return result
+
+        batch["output"] = output
+        return batch

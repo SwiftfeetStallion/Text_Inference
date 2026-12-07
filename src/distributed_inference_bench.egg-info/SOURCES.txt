@@ -19,6 +19,5 @@ src/text_inference/pipelines/multiprocessing.py
 src/text_inference/pipelines/ray_data.py
 src/text_inference/pipelines/ray_remote.py
 src/text_inference/pipelines/sequential.py
-src/text_inference/scripts/start.py
 tests/test_processing.py
 tests/test_storage.py

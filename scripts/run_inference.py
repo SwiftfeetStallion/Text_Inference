@@ -8,7 +8,7 @@ from text_inference.pipelines.sequential import run_sequential
 from text_inference.pipelines.multiprocessing import run_multiprocessing
 from text_inference.pipelines.ray_data import run_ray_data
 from text_inference.pipelines.ray_remote import run_ray_remote
-from text_inference.model import EmbeddingModel, TextModel
+from text_inference.utils import get_model
 
 from text_inference.data.collect_data import collect_dataset
 
@@ -36,14 +36,6 @@ def set_logger(config: Config) -> None:
 
     logger.info(f"Logging to {log_file}")
 
-def get_model(config: Config):
-    if config.model.model_type == "embeddings":
-        return EmbeddingModel(config.model)
-    elif config.model.model_type == "text":
-        return TextModel(config.model)
-
-    raise ValueError(f"Unknown model_type {config.model.model_type}. Options: embeddings, text.")
-
 
 
 def main():
@@ -69,7 +61,7 @@ def main():
 
     if mode == "sequential":
         logger.info("Running inference in a sequential mode")
-        model = get_model(config)
+        model = get_model(config.model)
         try:
             result = run_sequential(
                 input_dir=config.data.data_dir,
@@ -77,22 +69,24 @@ def main():
                 tb_dir=os.path.join(config.logging.tensorboard_dir, mode),
                 model=model,
                 batch_size=config.process.batch_size,
-                model_kwargs=config.model.kwargs)
+                model_kwargs=config.model.kwargs,
+                early_stop=config.process.early_stop)
         except:
             logger.exception("Exception in sequential run")
 
     elif mode == "multiprocessing":
         logger.info("Running inference in a multiprocessing mode")
-        model = get_model(config)
+        #model = get_model(config)
         try:
             result = run_multiprocessing(
                 input_dir=config.data.data_dir,
                 output_dir=config.result_dir,
                 tb_dir=os.path.join(config.logging.tensorboard_dir, mode),
-                model=model,
+                config=config.model,
                 num_workers=config.process.num_workers,
                 batch_size=config.process.batch_size,
-                model_kwargs=config.model.kwargs)
+                model_kwargs=config.model.kwargs,
+                early_stop=config.process.early_stop)
         except:
             logger.exception("Exception in multiprocessing run")
 
@@ -105,27 +99,27 @@ def main():
                 output_dir=config.result_dir,
                 tb_dir=os.path.join(config.logging.tensorboard_dir, mode),
                 model_config=config.model,
-                model=config.model.model_name,
+                model_type=config.model.model_type,
                 num_workers=config.process.num_workers,
                 batch_size=config.process.batch_size,
-                max_retries=config.process.max_retries,
-                model_kwargs=config.model.kwargs)
+                model_kwargs=config.model.kwargs,
+                early_stop=config.process.early_stop)
         except:
             logger.exception("Exception in ray data run")
 
     elif mode == "ray_remote":
         logger.info("Running inference in a ray remote mode")
-        model = get_model(config)
     
         try:
             result = run_ray_remote(
                 input_dir=config.data.data_dir,
                 output_dir=config.result_dir,
                 tb_dir=os.path.join(config.logging.tensorboard_dir, mode),
-                model=model,
+                model_config=config.model,
                 batch_size=config.process.batch_size,
                 max_retries=config.process.max_retries,
-                model_kwargs=config.model.kwargs)
+                model_kwargs=config.model.kwargs,
+                early_stop=config.process.early_stop)
         except:
             logger.exception("Exception in ray remote run")
     else:
