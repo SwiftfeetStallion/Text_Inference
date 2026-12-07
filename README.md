@@ -3,12 +3,13 @@
 
 ## Установка
 
-Python 3.10 or 3.11 is recommended.
-
 ```bash
+git clone https://github.com/SwiftfeetStallion/Text_Inference.git
+
 cd RayProject
 python -m venv env
-env\Scripts\Activate.ps1
+env/Scripts/Activate.ps1 (Windows)
+source env/bin/activate (Linux)
 
 docker-compose up -d
 pip install -e .
@@ -17,23 +18,22 @@ pip install -e .
 
 ## Сбор данных
 
+Папка с данными `data` уже есть в репозитории. Но можно всё равно запустить их сборку, изменив, например, директорию или размер shard.
+
 ```bash
 python src/text_inference/data/collect_data.py
 ```
 
-
-
-## 3. Запуск тестов
+## Запуск тестов
 
 ```bash
 pytest -q
 ```
 
-
-## 4. Запуск inference
+## Запуск inference
 
 ```bash
 python scripts/run_inference.py
 ```
 
-Все параметры запуска настраиваются в файле **config.yml**.
+Все параметры запуска предварительно настраиваются в файле **config.yml**.
