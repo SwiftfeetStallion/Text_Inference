@@ -21,6 +21,7 @@ def run_ray_data(
     batch_size: int=64,
     num_workers: int=4,
     model_kwargs: dict={},
+    start_index: int=0,
     early_stop: int=None) -> dict:
 
     logger = logging.getLogger(__name__)
@@ -34,7 +35,7 @@ def run_ray_data(
     total_records = 0
     step = 0
     
-    for shard_idx, shard_path in enumerate(get_shards(input_dir)):
+    for shard_idx, shard_path in enumerate(get_shards(input_dir)[start_index:]):
         output_path = Path(output_dir)
 
         if (output_path / Path(shard_path).name).exists():

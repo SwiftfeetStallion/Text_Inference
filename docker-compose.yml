@@ -1,8 +1,6 @@
 services:
   ray-head:
-    #image: rayproject/ray:2.61.0
-    build: .
-    image: ray:2.61.0
+    image: nameofmyuser/ray:2.61.0
     container_name: ray-head
     shm_size: "4g" # shared memory size in gb
     env_file: .env
@@ -22,8 +20,7 @@ services:
       --block
 
   ray-worker-1:
-    build: .
-    image: ray:2.61.0
+    image: nameofmyuser/ray:2.61.0
     container_name: ray-worker-1
     shm_size: "4g"
     env_file: .env
@@ -38,8 +35,7 @@ services:
       --block
 
   ray-worker-2:
-    build: .
-    image: ray:2.61.0
+    image: nameofmyuser/ray:2.61.0
     container_name: ray-worker-2
     shm_size: "4g"
     env_file: .env

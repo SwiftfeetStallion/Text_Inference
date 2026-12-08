@@ -15,7 +15,7 @@ output_dir: "output"
 #--- Logging settings ---
 logging:
   stdout: true
-  log_level: "DEBUG" # Logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL)
+  log_level: "INFO" # Logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL)
   # log_dir:  # Custom directory for logs (default: output_dir/logs)
   # tensorboard_dir:  # Custom directory for tensorboard metrics (default: output_dir/tensorboard)
 
@@ -28,10 +28,11 @@ data:
 
 #--- Inference settings ---
 process:
-  mode: "multiprocessing" # Inference mode (sequential, multiprocessing, ray_data, ray_remote)
-  result_dir: "results/multiprocessing"
+  mode: "ray_data" # Inference mode (sequential, multiprocessing, ray_data, ray_remote)
+  result_dir: "results/ray_data" # Directory to store inference results
   batch_size: 32
-  num_workers: 4
-  max_retries: 4
-  early_stop: 2 # number of shards to process
+  num_workers: 1
+  max_retries: 2
+  early_stop: 5 # number of shards to process
+  start_index: 20 # first shard index for processing 
   device: "cpu"

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pyarrow.parquet as pq
 
-from text_inference.storage import read_parquet, write_parquet
+from text_inference.storage import get_shards, read_parquet, write_parquet
 
 
 def test_read_write_parquet():
@@ -42,3 +42,14 @@ def test_data_storage(data_dir: Path | str="data/shards"):
         assert item in data[0], f"missing key: {item}"
         assert len(data) == 5000
     
+def test_get_shards():
+    shards = get_shards("data/shards")
+    assert len(shards) > 0
+    assert Path(shards[0]) == Path("data/shards/ag_news_00000.parquet")
+
+    try:
+        get_shards("some_dir")
+    except Exception:
+        return
+
+    assert False, "get_shards must throw an exception with a nonexistent directory"

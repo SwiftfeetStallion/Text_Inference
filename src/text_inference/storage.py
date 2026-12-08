@@ -8,7 +8,7 @@ import pyarrow.parquet as pq
 
 
 def get_shards(input_dir: str | Path) -> list[Path]:
-    if not Path(input_dir).exists:
+    if not Path(input_dir).exists():
         raise Exception(f"Input path {input_dir} doesn't exist")
     return sorted(Path(input_dir).glob("*.parquet"))
 

@@ -10,3 +10,5 @@ output/
 output_1/
 
 .coverage
+
+Dockerfile

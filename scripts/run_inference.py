@@ -10,7 +10,10 @@ from text_inference.pipelines.multiprocessing import run_multiprocessing
 from text_inference.pipelines.ray_data import run_ray_data
 from text_inference.pipelines.ray_remote import run_ray_remote
 from text_inference.pipelines.sequential import run_sequential
-from text_inference.utils import get_model
+from text_inference.utils import get_model, write_json_metrics
+
+NUM_NODES = 2
+TOTAL_CPUS = 4
 
 logger = logging.getLogger(__name__)
 
@@ -70,13 +73,14 @@ def main():
                 model=model,
                 batch_size=config.process.batch_size,
                 model_kwargs=config.model.kwargs,
+                start_index=config.process.start_index,
                 early_stop=config.process.early_stop)
         except Exception:
             logger.exception("Exception in sequential run")
 
     elif mode == "multiprocessing":
         logger.info("Running inference in a multiprocessing mode")
-        #model = get_model(config)
+
         try:
             result = run_multiprocessing(
                 input_dir=config.data.data_dir,
@@ -86,6 +90,7 @@ def main():
                 num_workers=config.process.num_workers,
                 batch_size=config.process.batch_size,
                 model_kwargs=config.model.kwargs,
+                start_index=config.process.start_index,
                 early_stop=config.process.early_stop)
         except Exception:
             logger.exception("Exception in multiprocessing run")
@@ -103,6 +108,7 @@ def main():
                 num_workers=config.process.num_workers,
                 batch_size=config.process.batch_size,
                 model_kwargs=config.model.kwargs,
+                start_index=config.process.start_index,
                 early_stop=config.process.early_stop)
         except Exception:
             logger.exception("Exception in ray data run")
@@ -118,8 +124,17 @@ def main():
                 model_config=config.model,
                 batch_size=config.process.batch_size,
                 max_retries=config.process.max_retries,
+                num_workers=config.process.num_workers,
                 model_kwargs=config.model.kwargs,
+                start_index=config.process.start_index,
                 early_stop=config.process.early_stop)
+
+            
+            result["cpus_per_node"] = TOTAL_CPUS // config.process.num_workers
+            result["total_cpus"] = NUM_NODES * result["cpus_per_node"]
+            result["nodes"] = NUM_NODES
+   
+            write_json_metrics(f"{config.output_dir}/metrics", result)
         except Exception:
             logger.exception("Exception in ray remote run")
     else:

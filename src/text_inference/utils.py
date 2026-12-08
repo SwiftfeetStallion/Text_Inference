@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import json
+import os
 import threading
 import time
+from pathlib import Path
 
 from text_inference.config import ModelConfig
 from text_inference.model import EmbeddingModel, TextModel
@@ -30,5 +33,12 @@ def register_time_mt(func, *args, **kwargs):
 
 def log_mt(logger, result):
     lock.acquire()
-    logger.debug(result)
+    logger.info(result)
     lock.release()
+
+def write_json_metrics(output_dir: str | Path, result: dict):
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
+    path = os.path.join(output_dir, f"inference_{time.strftime('%Y%m%d_%H%M%S')}.json")
+
+    with open(path, "w", encoding="utf-8") as file:
+        json.dump(result, file)

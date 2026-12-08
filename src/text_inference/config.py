@@ -32,6 +32,7 @@ class ProcessConfig:
     max_retries: int=4
     device: str="cpu"
     early_stop: int=1
+    start_index: int=0
 
 @dataclass
 class LogConfig:

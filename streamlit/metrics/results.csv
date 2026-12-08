@@ -1,0 +1,4 @@
+backend,records_processed,elapsed_seconds,throughput_records_per_second,cpus_per_node,total_cpus,nodes
+ray_remote,25000,566.6928739000001,44.115606797645306,4,8,2
+ray_remote,22600,1512.5569881000001,14.94158579002634,2,4,2
+ray_remote,25000,1943.4484950000005,12.86373169359448,1,2,2

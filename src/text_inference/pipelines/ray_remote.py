@@ -13,6 +13,11 @@ from text_inference.processing import process_batch
 from text_inference.storage import get_shards, read_parquet, write_parquet
 from text_inference.utils import get_model, log_mt, register_time_mt
 
+#log_config = ray.LoggingConfig(
+#    encoding="JSON",
+#    log_level=logging.DEBUG
+#)
+
 logger = logging.getLogger(__name__)
 
 @ray.remote
@@ -65,11 +70,14 @@ def run_ray_remote(
     model_config,
     batch_size: int=64,
     max_retries: int=4,
+    num_workers: int=4,
     model_kwargs: dict={},
+    start_index: int=0,
     early_stop: int=None) -> dict:
 
     tb_logger = MetricsLogger(tb_dir)
 
+    #ray.init(f"ray://localhost:{os.getenv('RAY_CLIENT_PORT')}", logging_config=log_config)
     ray.init(f"ray://localhost:{os.getenv('RAY_CLIENT_PORT')}")
 
     total_records = 0
@@ -78,7 +86,7 @@ def run_ray_remote(
     shards = get_shards(input_dir)
     paths = [
         (str(shard_path), str(Path(output_dir) / Path(shard_path).name))
-        for shard_path in shards
+        for shard_path in shards[start_index:]
     ]
 
     if early_stop:
@@ -88,7 +96,7 @@ def run_ray_remote(
 
 
     futures = [
-        process_shard.options(max_retries=max_retries).remote(
+        process_shard.options(max_retries=max_retries, num_cpus=num_workers).remote(
             input_path, output_path,
             model_config, batch_size, model_kwargs)
         for input_path, output_path in paths

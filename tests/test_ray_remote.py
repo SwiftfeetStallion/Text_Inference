@@ -187,8 +187,8 @@ def test_metrics_logging(
     metrics_factory.assert_called_once_with(tb_dir)
     assert remote_task.options.call_count == 2
     assert remote_task.options.call_args_list == [
-        call(max_retries=2),
-        call(max_retries=2),
+        call(max_retries=2, num_cpus=4),
+        call(max_retries=2, num_cpus=4),
     ]
     assert remote_task.options.return_value.remote.call_args_list == [
         call(

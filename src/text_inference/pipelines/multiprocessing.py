@@ -71,6 +71,7 @@ def run_multiprocessing(
     num_workers: int = 4,
     batch_size: int = 64,
     model_kwargs: dict={},
+    start_index: int=0,
     early_stop: int=None) -> dict:
 
     tb_logger = MetricsLogger(tb_dir)
@@ -79,7 +80,7 @@ def run_multiprocessing(
     shards = get_shards(input_dir)
     paths = [
         (str(shard_path), str(Path(output_dir) / Path(shard_path).name))
-        for shard_path in shards
+        for shard_path in shards[start_index:]
     ]
 
     if early_stop:
