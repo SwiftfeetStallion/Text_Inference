@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-from pathlib import Path
-import time
-
-from text_inference.processing import process_batch
-from text_inference.storage import read_parquet, write_parquet, get_shards
-from text_inference.metrics import MetricsLogger
-from text_inference.utils import register_time
-
 import logging
+import time
+from pathlib import Path
+
+from text_inference.metrics import MetricsLogger
+from text_inference.processing import process_batch
+from text_inference.storage import get_shards, read_parquet, write_parquet
+from text_inference.utils import register_time
 
 
 def run_sequential(
@@ -17,7 +16,7 @@ def run_sequential(
     tb_dir: str | Path,
     model,
     batch_size: int = 64,
-    model_kwargs: dict=None,
+    model_kwargs: dict={},
     early_stop: int=None) -> dict:
 
     logger = logging.getLogger(__name__)
@@ -39,7 +38,6 @@ def run_sequential(
                         if Path(shard_path).name.startswith(item)][0]
 
         
-        #records = read_parquet(shard_path)
         records = register_time(
             read_parquet, tb_logger,
             "performance/shard_reading_time", step,
@@ -57,7 +55,7 @@ def run_sequential(
 
         tb_logger.log_throughput(len(processed), time.perf_counter() - start_shard, step)
         tb_logger.log_memory(step)
-        #write_parquet(processed, output_path)
+
 
         register_time(
             write_parquet, tb_logger,
@@ -70,7 +68,9 @@ def run_sequential(
         step += (len(processed) // batch_size + 1)
 
         if early_stop and shard_idx + 1 >= early_stop:
-            logger.info(f"{early_stop} shards were processed. Early stopping condition is achieved. Stopping execution")
+            logger.info(
+                f"{early_stop} shards were processed. \
+                Early stopping condition is achieved. Stopping execution")
             break
 
     elapsed = time.perf_counter() - started

@@ -8,3 +8,5 @@ env/
 
 output/
 output_1/
+
+.coverage

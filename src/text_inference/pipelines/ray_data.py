@@ -1,16 +1,16 @@
 from __future__ import annotations
 
-from pathlib import Path
+import logging
 import time
-import ray
-import os
+from pathlib import Path
 
+import ray
+
+from text_inference.metrics import MetricsLogger
 from text_inference.processing import BatchProcessor
 from text_inference.storage import get_shards
-from text_inference.metrics import MetricsLogger
 from text_inference.utils import register_time
 
-import logging
 
 def run_ray_data(
     input_dir: str | Path,
@@ -20,7 +20,7 @@ def run_ray_data(
     model_type: str="embeddings",
     batch_size: int=64,
     num_workers: int=4,
-    model_kwargs: dict=None,
+    model_kwargs: dict={},
     early_stop: int=None) -> dict:
 
     logger = logging.getLogger(__name__)
@@ -29,7 +29,6 @@ def run_ray_data(
     input_dir = str(input_dir).replace("\\", "/")
     output_dir = str(output_dir).replace("\\", "/")
 
-    #ray.init(f"ray://localhost:{os.getenv('RAY_CLIENT_PORT')}")
 
     started = time.perf_counter()
     total_records = 0
@@ -38,7 +37,7 @@ def run_ray_data(
     for shard_idx, shard_path in enumerate(get_shards(input_dir)):
         output_path = Path(output_dir)
 
-        if output_path.exists():
+        if (output_path / Path(shard_path).name).exists():
             continue
 
         logger.debug(f"Processing shard {Path(shard_path).name}")
@@ -46,7 +45,6 @@ def run_ray_data(
         dataset_name = [item for item in ["gazeta", "ag_news", "amazon_polarity"] 
                         if Path(shard_path).name.startswith(item)][0]
 
-        #ds = ray.data.read_parquet(shard_path, override_num_blocks=num_workers)
         ds = register_time(
             ray.data.read_parquet, tb_logger,
             "performance/shard_reading_time", step,
@@ -72,7 +70,6 @@ def run_ray_data(
         tb_logger.log_memory(step)
 
 
-        #processed.write_parquet(output_path)
         register_time(
             processed.write_parquet, tb_logger,
             "performance/shard_writing_time", step,
@@ -84,7 +81,9 @@ def run_ray_data(
         step += (processed.count() // batch_size + 1)
 
         if early_stop and shard_idx + 1 >= early_stop:
-            logger.info(f"{early_stop} shards were processed. Early stopping condition is achieved. Stopping execution")
+            logger.info(
+                f"{early_stop} shards were processed. \
+                Early stopping condition is achieved. Stopping execution")
             break
     
     elapsed = time.perf_counter() - started

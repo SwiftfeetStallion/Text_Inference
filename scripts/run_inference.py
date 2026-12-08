@@ -1,16 +1,16 @@
 import argparse
+import logging
+import os
+import time
+from pathlib import Path
 
 from text_inference.config import Config
-from pathlib import Path
-import os, time, logging
-
-from text_inference.pipelines.sequential import run_sequential
+from text_inference.data.collect_data import collect_dataset
 from text_inference.pipelines.multiprocessing import run_multiprocessing
 from text_inference.pipelines.ray_data import run_ray_data
 from text_inference.pipelines.ray_remote import run_ray_remote
+from text_inference.pipelines.sequential import run_sequential
 from text_inference.utils import get_model
-
-from text_inference.data.collect_data import collect_dataset
 
 logger = logging.getLogger(__name__)
 
@@ -71,7 +71,7 @@ def main():
                 batch_size=config.process.batch_size,
                 model_kwargs=config.model.kwargs,
                 early_stop=config.process.early_stop)
-        except:
+        except Exception:
             logger.exception("Exception in sequential run")
 
     elif mode == "multiprocessing":
@@ -87,7 +87,7 @@ def main():
                 batch_size=config.process.batch_size,
                 model_kwargs=config.model.kwargs,
                 early_stop=config.process.early_stop)
-        except:
+        except Exception:
             logger.exception("Exception in multiprocessing run")
 
     elif mode == "ray_data":
@@ -104,7 +104,7 @@ def main():
                 batch_size=config.process.batch_size,
                 model_kwargs=config.model.kwargs,
                 early_stop=config.process.early_stop)
-        except:
+        except Exception:
             logger.exception("Exception in ray data run")
 
     elif mode == "ray_remote":
@@ -120,10 +120,11 @@ def main():
                 max_retries=config.process.max_retries,
                 model_kwargs=config.model.kwargs,
                 early_stop=config.process.early_stop)
-        except:
+        except Exception:
             logger.exception("Exception in ray remote run")
     else:
-        raise ValueError(f"Unknown mode {mode}. Options: sequential, multiprocessing, ray_data, ray_remote.")
+        raise ValueError(f"Unknown mode {mode}. \
+                         Options: sequential, multiprocessing, ray_data, ray_remote.")
     
 
     logger.info("Result metrics: %s", result)

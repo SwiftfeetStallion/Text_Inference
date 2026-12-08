@@ -12,7 +12,7 @@ env/Scripts/Activate.ps1 (Windows)
 source env/bin/activate (Linux)
 
 docker-compose up -d
-pip install -e .
+pip install -e ".[dev]"
 ```
 
 

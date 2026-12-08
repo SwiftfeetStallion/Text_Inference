@@ -1,9 +1,11 @@
 from __future__ import annotations
-import time
+
 import threading
+import time
 
 from text_inference.config import ModelConfig
-from text_inference.model import TextModel, EmbeddingModel
+from text_inference.model import EmbeddingModel, TextModel
+
 
 def register_time(func, tb_logger, name, step, *args, **kwargs):
     start = time.perf_counter()

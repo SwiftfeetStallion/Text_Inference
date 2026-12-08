@@ -1,12 +1,15 @@
-import pyarrow.parquet as pq
-from text_inference.storage import write_parquet, read_parquet
 from pathlib import Path
+
+import pyarrow.parquet as pq
+
+from text_inference.storage import read_parquet, write_parquet
+
 
 def test_read_write_parquet():
     tmp_path = Path("test.parquet")
     try:
         read_parquet(tmp_path)
-    except:     
+    except Exception:     
         rows = [{"id": "1", "text": "test note", "embedding": [0.1, 0.2]}]
         write_parquet(rows, tmp_path)
         assert tmp_path.exists(), "write_parquet didn't create the output file"
@@ -38,6 +41,4 @@ def test_data_storage(data_dir: Path | str="data/shards"):
     for item in ["id", "source", "text"]:
         assert item in data[0], f"missing key: {item}"
         assert len(data) == 5000
-
-    
     

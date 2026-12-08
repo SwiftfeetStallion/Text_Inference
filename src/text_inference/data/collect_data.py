@@ -1,16 +1,16 @@
 from __future__ import annotations
+
 import argparse
+import logging
+import math
 from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.parquet as pq
-from datasets import load_dataset
 import torch.utils.data as data
+from datasets import load_dataset
 
 from text_inference.config import Config
-import logging
-
-import math
 
 
 def prepare_dataset(
@@ -77,7 +77,8 @@ def collect_dataset(
     ]
 
     if logs:
-        logger.info(f"Collecting dataset from 3 sources: {', '.join([item[1] for item in sources])}")
+        logger.info(
+            f"Collecting dataset from 3 sources: {', '.join([item[1] for item in sources])}")
 
     total = 0
     for dataset_name, source_name in sources:
@@ -85,7 +86,9 @@ def collect_dataset(
             count = prepare_dataset(dataset_name, source_name, output_dir,
                                     split=split, shard_size=shard_size)
             if logs:
-                logger.info(f"Collected {count} items from source {source_name}. Split into {math.ceil(count / shard_size)} shards.")
+                logger.info(
+                    f"Collected {count} items from source {source_name}. \
+                    Split into {math.ceil(count / shard_size)} shards.")
 
         except Exception as ex:
             if logs:
