@@ -2,6 +2,7 @@
 
 ## Основная структура проекта
 
+```text
 ├── README.md
 ├── data
 │   └── shards
@@ -18,6 +19,8 @@
 ├── docker-compose.yml
 ├── pyproject.toml
 └── requirements.txt
+```
+
 
 ## Архитектура
 
