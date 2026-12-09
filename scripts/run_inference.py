@@ -17,6 +17,7 @@ TOTAL_CPUS = 4
 
 logger = logging.getLogger(__name__)
 
+
 def set_logger(config: Config) -> None:
     log_dir = config.logging.log_dir
     root_logger = logging.getLogger()
@@ -40,13 +41,11 @@ def set_logger(config: Config) -> None:
     logger.info(f"Logging to {log_file}")
 
 
-
 def main():
     parser = argparse.ArgumentParser()
 
     parser.add_argument("--config-path", default="config.yml")
     parser.add_argument("--collect-data", type=bool, default=False)
-    
 
     args = parser.parse_args()
 
@@ -60,7 +59,6 @@ def main():
     if args.collect_data:
         total = collect_dataset(config.data.data_dir, config.data.shard_size, config.data.split)
         logger.info(f"Collected {total} texts to {config.data.data_dir}.")
-        
 
     if mode == "sequential":
         logger.info("Running inference in a sequential mode")
@@ -74,7 +72,8 @@ def main():
                 batch_size=config.process.batch_size,
                 model_kwargs=config.model.kwargs,
                 start_index=config.process.start_index,
-                early_stop=config.process.early_stop)
+                early_stop=config.process.early_stop,
+            )
         except Exception:
             logger.exception("Exception in sequential run")
 
@@ -91,7 +90,8 @@ def main():
                 batch_size=config.process.batch_size,
                 model_kwargs=config.model.kwargs,
                 start_index=config.process.start_index,
-                early_stop=config.process.early_stop)
+                early_stop=config.process.early_stop,
+            )
         except Exception:
             logger.exception("Exception in multiprocessing run")
 
@@ -109,13 +109,14 @@ def main():
                 batch_size=config.process.batch_size,
                 model_kwargs=config.model.kwargs,
                 start_index=config.process.start_index,
-                early_stop=config.process.early_stop)
+                early_stop=config.process.early_stop,
+            )
         except Exception:
             logger.exception("Exception in ray data run")
 
     elif mode == "ray_remote":
         logger.info("Running inference in a ray remote mode")
-    
+
         try:
             result = run_ray_remote(
                 input_dir=config.data.data_dir,
@@ -127,20 +128,21 @@ def main():
                 num_workers=config.process.num_workers,
                 model_kwargs=config.model.kwargs,
                 start_index=config.process.start_index,
-                early_stop=config.process.early_stop)
+                early_stop=config.process.early_stop,
+            )
 
-            
             result["cpus_per_node"] = TOTAL_CPUS // config.process.num_workers
             result["total_cpus"] = NUM_NODES * result["cpus_per_node"]
             result["nodes"] = NUM_NODES
-   
+
             write_json_metrics(f"{config.output_dir}/metrics", result)
         except Exception:
             logger.exception("Exception in ray remote run")
     else:
-        raise ValueError(f"Unknown mode {mode}. \
-                         Options: sequential, multiprocessing, ray_data, ray_remote.")
-    
+        raise ValueError(
+            f"Unknown mode {mode}. \
+                         Options: sequential, multiprocessing, ray_data, ray_remote."
+        )
 
     logger.info("Result metrics: %s", result)
 

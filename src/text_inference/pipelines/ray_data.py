@@ -17,12 +17,13 @@ def run_ray_data(
     output_dir: str | Path,
     tb_dir: str | Path,
     model_config,
-    model_type: str="embeddings",
-    batch_size: int=64,
-    num_workers: int=4,
-    model_kwargs: dict={},
-    start_index: int=0,
-    early_stop: int=None) -> dict:
+    model_type: str = "embeddings",
+    batch_size: int = 64,
+    num_workers: int = 4,
+    model_kwargs: dict = {},
+    start_index: int = 0,
+    early_stop: int | None = None,
+) -> dict:
 
     logger = logging.getLogger(__name__)
     tb_logger = MetricsLogger(tb_dir)
@@ -30,11 +31,10 @@ def run_ray_data(
     input_dir = str(input_dir).replace("\\", "/")
     output_dir = str(output_dir).replace("\\", "/")
 
-
     started = time.perf_counter()
     total_records = 0
     step = 0
-    
+
     for shard_idx, shard_path in enumerate(get_shards(input_dir)[start_index:]):
         output_path = Path(output_dir)
 
@@ -43,16 +43,17 @@ def run_ray_data(
 
         logger.debug(f"Processing shard {Path(shard_path).name}")
 
-        dataset_name = [item for item in ["gazeta", "ag_news", "amazon_polarity"] 
-                        if Path(shard_path).name.startswith(item)][0]
+        dataset_name = [
+            item
+            for item in ["gazeta", "ag_news", "amazon_polarity"]
+            if Path(shard_path).name.startswith(item)
+        ][0]
 
         ds = register_time(
-            ray.data.read_parquet, tb_logger,
-            "performance/shard_reading_time", step,
-            shard_path)
+            ray.data.read_parquet, tb_logger, "performance/shard_reading_time", step, shard_path
+        )
 
         ds = ds.repartition(num_workers)
-
 
         logger.debug(f"Read {ds.count()} records from the shard path")
 
@@ -64,29 +65,28 @@ def run_ray_data(
             batch_size=batch_size,
             fn_args=[dataset_name],
             fn_kwargs=model_kwargs,
-            fn_constructor_args=[model_config, model_type]
+            fn_constructor_args=[model_config, model_type],
         )
 
         tb_logger.log_throughput(processed.count(), time.perf_counter() - start_shard, step)
         tb_logger.log_memory(step)
 
-
         register_time(
-            processed.write_parquet, tb_logger,
-            "performance/shard_writing_time", step,
-            output_path)
+            processed.write_parquet, tb_logger, "performance/shard_writing_time", step, output_path
+        )
 
         logger.debug(f"Shard was proccessed and saved. Result: {processed}")
 
         total_records += processed.count()
-        step += (processed.count() // batch_size + 1)
+        step += processed.count() // batch_size + 1
 
         if early_stop and shard_idx + 1 >= early_stop:
             logger.info(
                 f"{early_stop} shards were processed. \
-                Early stopping condition is achieved. Stopping execution")
+                Early stopping condition is achieved. Stopping execution"
+            )
             break
-    
+
     elapsed = time.perf_counter() - started
     tb_logger.log("performance/execution_time", elapsed)
     tb_logger.log("performance/throughput", total_records / elapsed if elapsed else 0.0)
@@ -97,5 +97,5 @@ def run_ray_data(
         "backend": "ray_data",
         "records_processed": total_records,
         "elapsed_seconds": elapsed,
-        "throughput_records_per_second": total_records / elapsed if elapsed else 0.0
+        "throughput_records_per_second": total_records / elapsed if elapsed else 0.0,
     }

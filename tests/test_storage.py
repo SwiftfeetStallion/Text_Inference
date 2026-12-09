@@ -9,12 +9,12 @@ def test_read_write_parquet():
     tmp_path = Path("test.parquet")
     try:
         read_parquet(tmp_path)
-    except Exception:     
+    except Exception:
         rows = [{"id": "1", "text": "test note", "embedding": [0.1, 0.2]}]
         write_parquet(rows, tmp_path)
         assert tmp_path.exists(), "write_parquet didn't create the output file"
         assert pq.read_table(tmp_path).to_pylist() == rows, "write_parquet wrote a wrong content"
-        
+
         assert read_parquet(tmp_path) == rows, "read_parquet read a wrong content"
         tmp_path.unlink(missing_ok=True)
         return
@@ -22,8 +22,7 @@ def test_read_write_parquet():
     assert False, "read_parquet must throw an exception provided with a nonexistent path"
 
 
-
-def test_data_storage(data_dir: Path | str="data/shards"):
+def test_data_storage(data_dir: Path | str = "data/shards"):
     data_dir = Path(data_dir)
     assert data_dir.exists(), f"Data directory {data_dir} doesn't exist"
 
@@ -41,7 +40,8 @@ def test_data_storage(data_dir: Path | str="data/shards"):
     for item in ["id", "source", "text"]:
         assert item in data[0], f"missing key: {item}"
         assert len(data) == 5000
-    
+
+
 def test_get_shards():
     shards = get_shards("data/shards")
     assert len(shards) > 0

@@ -19,8 +19,8 @@ def read_parquet(path: str | Path) -> list[dict]:
     if not path.exists():
         raise ValueError(f"Path {path} doesn't exist")
 
-    table = pq.read_table(path)
-    return table.to_pylist()
+    table: list[dict] = pq.read_table(path).to_pylist()
+    return table
 
 
 def write_parquet(records: Iterable[dict], output_path: str | Path) -> None:

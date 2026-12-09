@@ -17,9 +17,7 @@ def configure_register_time(monkeypatch):
     return calls
 
 
-def test_process_batches(
-    monkeypatch, tmp_path
-):
+def test_process_batches(monkeypatch, tmp_path):
     shard = tmp_path / "gazeta_000.parquet"
     records = [{"id": i} for i in range(5)]
     model = object()
@@ -80,9 +78,7 @@ def test_process_batches(
         ("amazon_polarity_train.parquet", "amazon_polarity"),
     ],
 )
-def test_dataset_detection(
-    monkeypatch, tmp_path, filename, expected_dataset
-):
+def test_dataset_detection(monkeypatch, tmp_path, filename, expected_dataset):
     shard = tmp_path / filename
     monkeypatch.setattr(pipeline, "get_shards", lambda path: [shard])
     monkeypatch.setattr(pipeline, "read_parquet", lambda path: [{"id": 1}])
@@ -108,9 +104,7 @@ def test_dataset_detection(
     assert seen == [expected_dataset]
 
 
-def test_skip_existing_output(
-    monkeypatch, tmp_path
-):
+def test_skip_existing_output(monkeypatch, tmp_path):
     output_dir = tmp_path / "output"
     output_dir.mkdir()
     shard = tmp_path / "ag_news_000.parquet"
@@ -140,9 +134,7 @@ def test_skip_existing_output(
     metrics.close.assert_called_once_with()
 
 
-def test_early_stopping(
-    monkeypatch, tmp_path
-):
+def test_early_stopping(monkeypatch, tmp_path):
     shards = [
         tmp_path / "gazeta_0.parquet",
         tmp_path / "ag_news_1.parquet",
@@ -169,9 +161,7 @@ def test_early_stopping(
     assert result["records_processed"] == 6
 
 
-def test_empty_shards(
-    monkeypatch, tmp_path
-):
+def test_empty_shards(monkeypatch, tmp_path):
     metrics = Mock()
     monkeypatch.setattr(pipeline, "get_shards", lambda path: [])
     monkeypatch.setattr(pipeline, "MetricsLogger", lambda path: metrics)
@@ -192,9 +182,7 @@ def test_empty_shards(
     metrics.close.assert_called_once_with()
 
 
-def test_zero_elapsed(
-    monkeypatch, tmp_path
-):
+def test_zero_elapsed(monkeypatch, tmp_path):
     metrics = Mock()
     monkeypatch.setattr(pipeline, "get_shards", lambda path: [])
     monkeypatch.setattr(pipeline, "MetricsLogger", lambda path: metrics)

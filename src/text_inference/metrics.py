@@ -10,9 +10,7 @@ from torch.utils.tensorboard import SummaryWriter
 class MetricsLogger:
     def __init__(self, log_dir):
         self.run_name = f"run_{time.strftime('%Y%m%d_%H%M%S')}"
-        self.writer = SummaryWriter(
-            log_dir=os.path.join(log_dir, self.run_name)
-        )
+        self.writer = SummaryWriter(log_dir=os.path.join(log_dir, self.run_name))
         self.process = psutil.Process(os.getpid())
 
     def log(self, name, value, step=0):
@@ -24,7 +22,7 @@ class MetricsLogger:
         self.log("performance/elapsed_sec", elapsed, step)
 
     def log_memory(self, step=0, prefix="memory"):
-        memory_mb = self.process.memory_info().rss / (1024 ** 2)
+        memory_mb = self.process.memory_info().rss / (1024**2)
         self.log(f"{prefix}/stack_size_mb", memory_mb, step)
         return memory_mb
 

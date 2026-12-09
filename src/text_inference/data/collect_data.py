@@ -17,10 +17,10 @@ def prepare_dataset(
     dataset_name: str,
     source_name: str,
     output_dir: Path,
-    split: str = None,
-    shard_size: int = 5000) -> int:
+    split: str | None = None,
+    shard_size: int = 5000,
+) -> int:
 
-    
     dataset = load_dataset(dataset_name, split=split, streaming=True, token=False)
 
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -42,12 +42,12 @@ def prepare_dataset(
         shard_index += 1
 
     for index, row in enumerate(dataset):
-
         record = {
             "id": f"{source_name}:{index}",
             "source": source_name,
-            "text": row["text"].strip()}
-        
+            "text": row["text"].strip(),
+        }
+
         if "label" in row:
             record["source_label"] = row["label"]
 
@@ -62,10 +62,11 @@ def prepare_dataset(
 
 
 def collect_dataset(
-        output_dir: str="data/shards",
-        shard_size: int=5000,
-        split: str=None,
-        logs: bool=True) -> int:
+    output_dir: str | Path = "data/shards",
+    shard_size: int = 5000,
+    split: str | None = None,
+    logs: bool = True,
+) -> int:
 
     logger = logging.getLogger(__name__)
 
@@ -78,23 +79,25 @@ def collect_dataset(
 
     if logs:
         logger.info(
-            f"Collecting dataset from 3 sources: {', '.join([item[1] for item in sources])}")
+            f"Collecting dataset from 3 sources: {', '.join([item[1] for item in sources])}"
+        )
 
     total = 0
     for dataset_name, source_name in sources:
         try:
-            count = prepare_dataset(dataset_name, source_name, output_dir,
-                                    split=split, shard_size=shard_size)
+            count = prepare_dataset(
+                dataset_name, source_name, output_dir, split=split, shard_size=shard_size
+            )
             if logs:
                 logger.info(
                     f"Collected {count} items from source {source_name}. \
-                    Split into {math.ceil(count / shard_size)} shards.")
+                    Split into {math.ceil(count / shard_size)} shards."
+                )
 
         except Exception as ex:
             if logs:
                 logger.exception(ex)
         total += count
-        
 
     return total
 

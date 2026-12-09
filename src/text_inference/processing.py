@@ -10,8 +10,9 @@ class Model(Protocol):
     def __call__(self, texts: list[str], dataset_name: str, **kwargs): ...
 
 
-def process_batch(batch: Sequence[dict], model: Model,
-                  dataset_name: str, *args, **kwargs) -> list[dict]:
+def process_batch(
+    batch: Sequence[dict], model: Model, dataset_name: str, *args, **kwargs
+) -> list[dict]:
 
     texts = [row["text"] for row in batch]
     output = model(texts, dataset_name, *args, **kwargs)
@@ -25,8 +26,10 @@ def process_batch(batch: Sequence[dict], model: Model,
     return result
 
 
-class BatchProcessor():
-    def __init__(self, config: ModelConfig, model_type: str="embeddings"):
+class BatchProcessor:
+    model: EmbeddingModel | TextModel
+
+    def __init__(self, config: ModelConfig, model_type: str = "embeddings"):
 
         if model_type == "embeddings":
             self.model = EmbeddingModel(config)

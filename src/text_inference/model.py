@@ -3,34 +3,33 @@ from __future__ import annotations
 import logging
 
 from openai import OpenAI
+from openai.types.chat import ChatCompletionMessageParam
 
 from text_inference.config import ModelConfig
 
 
 class EmbeddingModel:
-
     def __init__(self, config: ModelConfig):
 
         self.client = OpenAI(
             base_url=config.base_url,
             api_key=config.api_key,
             max_retries=config.max_retries,
-            timeout=config.timeout)
+            timeout=config.timeout,
+        )
 
         self.model_name = config.model_name
 
-        self.logger = logging.getLogger(__name__) 
+        self.logger = logging.getLogger(__name__)
         self.logger.info(f"Initialized embedding model {self.model_name}")
 
-    def __call__(self, texts: list[str], dataset_name: str="amazon_polarity", **kwargs):
-        """ kwargs: normalize_embeddings, ... - arguments for model.encode """
+    def __call__(self, texts: list[str], dataset_name: str = "amazon_polarity", **kwargs):
+        """kwargs: normalize_embeddings, ... - arguments for model.encode"""
 
         preprocessed = ["passage: " + text for text in texts]
 
         response = self.client.embeddings.create(
-            model=self.model_name,
-            input=preprocessed,
-            **kwargs
+            model=self.model_name, input=preprocessed, **kwargs
         )
 
         self.logger.debug(f"API response: {response}")
@@ -39,22 +38,22 @@ class EmbeddingModel:
         return embeddings
 
 
-        
 class TextModel:
     def __init__(self, config: ModelConfig):
         self.client = OpenAI(
             base_url=config.base_url,
             api_key=config.api_key,
             max_retries=config.max_retries,
-            timeout=config.timeout)
+            timeout=config.timeout,
+        )
 
         self.logger = logging.getLogger(__name__)
         self.model_name = config.model_name
 
         self.logger.info(f"Initialized text model {self.model_name}")
 
-    def __call__(self, texts: list[str], dataset_name: str="amazon_polarity", **kwargs):
-        """ kwargs: max_new_tokens, ... - arguments for model.generate """
+    def __call__(self, texts: list[str], dataset_name: str = "amazon_polarity", **kwargs):
+        """kwargs: max_new_tokens, ... - arguments for model.generate"""
 
         if dataset_name == "amazon_polarity":
             class_names = ["positive", "negative"]
@@ -67,15 +66,16 @@ class TextModel:
         (numeration starts from zero).
         Return a JSON array.
         """
-        messages = [{"role": "system", "content": system_prompt}]
+        messages: list[ChatCompletionMessageParam] = [{"role": "system", "content": system_prompt}]
         messages.append(
-            {"role": "user", "content": str(
-                [{"id": id, "text": text} for id, text in enumerate(texts)])})
+            {
+                "role": "user",
+                "content": str([{"id": id, "text": text} for id, text in enumerate(texts)]),
+            }
+        )
 
         response = self.client.chat.completions.create(
-            model=self.model_name,
-            messages=messages,
-            **kwargs
+            model=self.model_name, messages=messages, **kwargs
         )
 
         self.logger.debug(f"API response: {response}")

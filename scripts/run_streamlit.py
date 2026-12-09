@@ -11,11 +11,12 @@ import streamlit as st
 
 def prepare_csv(input_dir: Path, output_path: Path):
     for path in input_dir.iterdir():
-        with open(path, 'r', encoding='utf-8') as file:
+        with open(path, "r", encoding="utf-8") as file:
             data = json.load(file)
             df = pd.DataFrame([data])
-    
+
             df.to_csv(output_path, mode="a", header=not output_path.exists(), index=False)
+
 
 def prepare_data(csv_path: Path):
     data = pd.read_csv(csv_path)
@@ -23,10 +24,12 @@ def prepare_data(csv_path: Path):
         data.groupby(
             ["nodes", "cpus_per_node", "total_cpus"],
             as_index=False,
-        ).agg(
+        )
+        .agg(
             elapsed_seconds=("elapsed_seconds", "mean"),
             records_processed=("records_processed", "mean"),
-        ).sort_values("total_cpus")
+        )
+        .sort_values("total_cpus")
     )
 
     baseline = data.iloc[0]["elapsed_seconds"]
@@ -36,9 +39,10 @@ def prepare_data(csv_path: Path):
 
     return data
 
+
 def plot_time(data):
     st.subheader(r"Время исполнения $T_p$ в секундах")
-    
+
     fig = px.line(
         data_frame=data,
         x="total_cpus",
@@ -53,9 +57,10 @@ def plot_time(data):
 
     st.plotly_chart(fig, use_container_width=True)
 
+
 def plot_speedup(data):
     st.subheader(r"Ускорение $S_p=\frac{T_1}{T_p}$")
-    
+
     fig = px.line(
         data_frame=data,
         x="total_cpus",
@@ -66,7 +71,6 @@ def plot_speedup(data):
             "speedup": "Ускорение",
         },
     )
-
 
     fig.add_trace(
         go.Scatter(
@@ -83,7 +87,7 @@ def plot_speedup(data):
 
 def plot_efficiency(data):
     st.subheader(r"Эффективность $E_p = \frac{S_p}{p}$")
-    
+
     fig = px.line(
         data_frame=data,
         x="total_cpus",
@@ -99,9 +103,10 @@ def plot_efficiency(data):
 
     st.plotly_chart(fig, use_container_width=True)
 
+
 def plot_amdal_low(data):
     st.subheader(r"Закон Амдала: $S_p=\frac{1}{\alpha + \frac{1-\alpha}{p}}$")
-       
+
     serial_fraction = st.slider(
         r"$\alpha$",
         min_value=0.0,
@@ -109,12 +114,12 @@ def plot_amdal_low(data):
         value=0.1,
         step=0.01,
     )
-    
+
     def amdahl(p, s):
         return 1 / (s + (1 - s) / p)
-    
+
     fig = go.Figure()
-    
+
     fig.add_trace(
         go.Scatter(
             x=data["total_cpus"],
@@ -123,9 +128,9 @@ def plot_amdal_low(data):
             name="Ускорение",
         )
     )
-    
+
     p_values = sorted(set(data["total_cpus"].tolist()))
-    
+
     fig.add_trace(
         go.Scatter(
             x=p_values,
@@ -134,7 +139,7 @@ def plot_amdal_low(data):
             name="Закон Амдала",
         )
     )
-    
+
     fig.add_trace(
         go.Scatter(
             x=p_values,
@@ -144,17 +149,18 @@ def plot_amdal_low(data):
             line=dict(dash="dash"),
         )
     )
-    
+
     fig.update_layout(
         xaxis_title="p",
         yaxis_title="Ускорение",
     )
-    
+
     st.plotly_chart(fig, use_container_width=True)
+
 
 def show_results(data):
     st.subheader("Benchmark results")
-    
+
     st.dataframe(
         data,
         use_container_width=True,
@@ -162,15 +168,13 @@ def show_results(data):
     )
 
 
-
 def main():
     parser = argparse.ArgumentParser()
 
     parser.add_argument("--input-dir", default="output/metrics")
-    parser.add_argument("--output-dir",  default="streamlit/metrics")
+    parser.add_argument("--output-dir", default="streamlit/metrics")
     parser.add_argument("--csv_path", type=str, default=None)
 
-    
     args = parser.parse_args()
 
     if not args.csv_path:
@@ -193,13 +197,10 @@ def main():
 
     data = prepare_data(csv_path)
 
-
     st.set_page_config(page_title="Ray inference Dashboard")
 
     st.title("Ray inference Dashboard")
 
-
-    
     plot_time(data)
 
     plot_speedup(data)
@@ -210,7 +211,6 @@ def main():
 
     show_results(data)
 
-    
 
 if __name__ == "__main__":
     main()

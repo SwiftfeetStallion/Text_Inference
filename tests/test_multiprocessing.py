@@ -15,7 +15,10 @@ def test_skip_existing_output(tmp_path, monkeypatch):
     monkeypatch.setattr(pipeline, "get_model", get_model)
 
     result = pipeline.process_shard(
-        str(input_path), str(output_path), config={}, batch_size=2,
+        str(input_path),
+        str(output_path),
+        config={},
+        batch_size=2,
         model_kwargs={},
     )
 
@@ -23,9 +26,7 @@ def test_skip_existing_output(tmp_path, monkeypatch):
     get_model.assert_not_called()
 
 
-def test_batch_process(
-    tmp_path, monkeypatch
-):
+def test_batch_process(tmp_path, monkeypatch):
     input_path = tmp_path / "gazeta_part-000.parquet"
     output_path = tmp_path / "result.parquet"
     records = [{"id": i, "text": f"text-{i}"} for i in range(5)]
@@ -87,16 +88,12 @@ def test_batch_process(
         ("amazon_polarity_000.parquet", "amazon_polarity"),
     ],
 )
-def test_dataset_detection(
-    monkeypatch, tmp_path, filename, expected_dataset
-):
+def test_dataset_detection(monkeypatch, tmp_path, filename, expected_dataset):
     input_path = tmp_path / filename
     output_path = tmp_path / "output.parquet"
 
     monkeypatch.setattr(pipeline, "get_model", lambda config: "model")
-    monkeypatch.setattr(
-        pipeline, "register_time_mt", lambda func, *args: (func(*args), 0.1)
-    )
+    monkeypatch.setattr(pipeline, "register_time_mt", lambda func, *args: (func(*args), 0.1))
     monkeypatch.setattr(pipeline, "read_parquet", lambda path: [{"text": "hello"}])
     seen = []
 
@@ -110,22 +107,16 @@ def test_dataset_detection(
     monkeypatch.setattr(
         pipeline.psutil,
         "Process",
-        lambda _pid: SimpleNamespace(
-            memory_info=lambda: SimpleNamespace(rss=1024 * 1024)
-        ),
+        lambda _pid: SimpleNamespace(memory_info=lambda: SimpleNamespace(rss=1024 * 1024)),
     )
     monkeypatch.setattr(pipeline, "log_mt", Mock())
 
-    pipeline.process_shard(
-        str(input_path), str(output_path), {}, 10, {}
-    )
+    pipeline.process_shard(str(input_path), str(output_path), {}, 10, {})
 
     assert seen == [expected_dataset]
 
 
-def test_metrics_logging(
-    monkeypatch, tmp_path
-):
+def test_metrics_logging(monkeypatch, tmp_path):
     input_dir = tmp_path / "input"
     output_dir = tmp_path / "output"
     tb_dir = tmp_path / "tb"
@@ -164,7 +155,6 @@ def test_metrics_logging(
     monkeypatch.setattr(pipeline, "process_shard", task)
     monkeypatch.setattr(pipeline, "as_completed", lambda futures: [f1, f2])
 
-
     result = pipeline.run_multiprocessing(
         input_dir,
         output_dir,
@@ -173,7 +163,6 @@ def test_metrics_logging(
         batch_size=8,
         model_kwargs={"temperature": 0},
     )
-
 
     metrics_factory.assert_called_once_with(tb_dir)
 
@@ -196,19 +185,12 @@ def test_metrics_logging(
         ),
     ]
 
-    metrics.log_throughput.assert_has_calls(
-        [call(3, 1.0, 0), call(2, 2.0, 1)]
-    )
+    metrics.log_throughput.assert_has_calls([call(3, 1.0, 0), call(2, 2.0, 1)])
     metrics.close.assert_called_once_with()
 
 
-def test_early_stop(
-    monkeypatch, tmp_path
-):
-    shards = [
-        tmp_path / f"gazeta_{index}.parquet"
-        for index in range(3)
-    ]
+def test_early_stop(monkeypatch, tmp_path):
+    shards = [tmp_path / f"gazeta_{index}.parquet" for index in range(3)]
     monkeypatch.setattr(pipeline, "MetricsLogger", lambda path: Mock())
     monkeypatch.setattr(pipeline, "get_shards", lambda path: shards)
     monkeypatch.setattr(pipeline, "as_completed", lambda futures: [])
@@ -222,9 +204,7 @@ def test_early_stop(
     executor.__exit__ = Mock(return_value=False)
     executor.submit.side_effect = lambda function, *args: function(*args)
 
-    monkeypatch.setattr(
-        pipeline, "ProcessPoolExecutor", lambda max_workers: executor
-    )
+    monkeypatch.setattr(pipeline, "ProcessPoolExecutor", lambda max_workers: executor)
 
     pipeline.run_multiprocessing(
         tmp_path / "input",
@@ -237,9 +217,8 @@ def test_early_stop(
 
     assert task.call_count == 1
 
-def test_skipping_empty(
-    monkeypatch, tmp_path
-):
+
+def test_skipping_empty(monkeypatch, tmp_path):
     metrics = Mock()
 
     monkeypatch.setattr(pipeline, "MetricsLogger", lambda path: metrics)
@@ -262,9 +241,8 @@ def test_skipping_empty(
     metrics.log_throughput.assert_not_called()
     metrics.close.assert_called_once_with()
 
-def test_zero_elapsed(
-    monkeypatch, tmp_path
-):
+
+def test_zero_elapsed(monkeypatch, tmp_path):
     metrics = Mock()
     monkeypatch.setattr(pipeline, "MetricsLogger", lambda path: metrics)
     monkeypatch.setattr(pipeline, "get_shards", lambda path: [])

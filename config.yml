@@ -2,7 +2,7 @@
 #--- Model settings ---
 model:
   model_type: "embeddings" # Type of the LLM (embeddings, text)
-  model_name: "multilingual-e5-small"
+  model_name: "multilingual-e5-small" # "Qwen2.5-0.5B-Instruct" for Qwen
   base_url: "http://localhost:8002/v1" # "http://emb-model:8002/v1" for ray_remote
   api_key: "not-needed"
   max_retries: 3
@@ -28,11 +28,11 @@ data:
 
 #--- Inference settings ---
 process:
-  mode: "ray_data" # Inference mode (sequential, multiprocessing, ray_data, ray_remote)
-  result_dir: "results/ray_data" # Directory to store inference results
+  mode: "sequential" # Inference mode (sequential, multiprocessing, ray_data, ray_remote)
+  result_dir: "results/sequential" # Directory to store inference results
   batch_size: 32
-  num_workers: 1
+  num_workers: 4
   max_retries: 2
   early_stop: 5 # number of shards to process
-  start_index: 20 # first shard index for processing 
+  start_index: 0 # first shard index for processing 
   device: "cpu"

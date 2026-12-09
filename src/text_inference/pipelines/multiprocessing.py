@@ -17,29 +17,36 @@ from text_inference.utils import get_model, log_mt, register_time_mt
 logger = logging.getLogger(__name__)
 
 
-
-def process_shard(input_path: str, output_path: str,
-                  config, batch_size: int=64, model_kwargs: dict={}) -> dict | None:
+def process_shard(
+    input_path: str, output_path: str, config, batch_size: int = 64, model_kwargs: dict = {}
+) -> dict | None:
 
     if Path(output_path).exists():
         return None
 
     model = get_model(config)
-    
-    process = psutil.Process(os.getpid())
-    
-    log_mt(logger, 
-           f"Thread {threading.current_thread().name}. \
-           Processing shard {Path(input_path).name}")
 
-    dataset_name = [item for item in ["gazeta", "ag_news", "amazon_polarity"] 
-                    if Path(input_path).name.startswith(item)][0]
+    process = psutil.Process(os.getpid())
+
+    log_mt(
+        logger,
+        f"Thread {threading.current_thread().name}. \
+           Processing shard {Path(input_path).name}",
+    )
+
+    dataset_name = [
+        item
+        for item in ["gazeta", "ag_news", "amazon_polarity"]
+        if Path(input_path).name.startswith(item)
+    ][0]
 
     records, read_time = register_time_mt(read_parquet, input_path)
 
-    log_mt(logger,
-           f"Thread {threading.current_thread().name}. \
-           Read {len(records)} records from the shard path")
+    log_mt(
+        logger,
+        f"Thread {threading.current_thread().name}. \
+           Read {len(records)} records from the shard path",
+    )
 
     output = []
     started = time.perf_counter()
@@ -47,19 +54,25 @@ def process_shard(input_path: str, output_path: str,
         output.extend(
             process_batch(
                 records[start : start + batch_size],
-                model, dataset_name=dataset_name, **model_kwargs))
+                model,
+                dataset_name=dataset_name,
+                **model_kwargs,
+            )
+        )
 
     _, write_time = register_time_mt(write_parquet, output, output_path)
-    log_mt(logger,
-           f"Thread {threading.current_thread().name}. \
-            Shard was proccessed and saved. Result: {output}")
+    log_mt(
+        logger,
+        f"Thread {threading.current_thread().name}. \
+            Shard was proccessed and saved. Result: {output}",
+    )
 
     return {
         "total": len(output),
         "read_time": read_time,
         "write_time": write_time,
         "total_time": time.perf_counter() - started,
-        "memory": process.memory_info().rss / (1024 ** 2)
+        "memory": process.memory_info().rss / (1024**2),
     }
 
 
@@ -70,9 +83,10 @@ def run_multiprocessing(
     config,
     num_workers: int = 4,
     batch_size: int = 64,
-    model_kwargs: dict={},
-    start_index: int=0,
-    early_stop: int=None) -> dict:
+    model_kwargs: dict = {},
+    start_index: int = 0,
+    early_stop: int | None = None,
+) -> dict:
 
     tb_logger = MetricsLogger(tb_dir)
 
@@ -83,18 +97,19 @@ def run_multiprocessing(
         for shard_path in shards[start_index:]
     ]
 
-    if early_stop:
+    if early_stop is not None:
         paths = paths[:early_stop]
         logger.info(
-            f"Will process only {early_stop} shards according to the early stopping condition")
+            f"Will process only {early_stop} shards according to the early stopping condition"
+        )
 
     total_records = 0
 
     with ProcessPoolExecutor(max_workers=num_workers) as executor:
         futures = [
-            executor.submit(process_shard,
-                            input_path, output_path,
-                            config, batch_size, model_kwargs)
+            executor.submit(
+                process_shard, input_path, output_path, config, batch_size, model_kwargs
+            )
             for input_path, output_path in paths
         ]
 
@@ -108,7 +123,6 @@ def run_multiprocessing(
         tb_logger.log("memory/stack_size_mb", result["memory"], step)
         total_records += result["total"]
 
-
     elapsed = time.perf_counter() - started
     tb_logger.log("performance/execution_time", elapsed)
     tb_logger.log("performance/throughput", total_records / elapsed if elapsed else 0.0)
@@ -119,5 +133,5 @@ def run_multiprocessing(
         "workers": num_workers,
         "records_processed": total_records,
         "elapsed_seconds": elapsed,
-        "throughput_records_per_second": total_records / elapsed if elapsed else 0.0
+        "throughput_records_per_second": total_records / elapsed if elapsed else 0.0,
     }

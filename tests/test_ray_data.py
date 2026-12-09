@@ -6,7 +6,6 @@ from text_inference.pipelines import ray_data as pipeline
 
 
 class FakeDataset:
-
     def __init__(self, records, name="dataset"):
         self.records = records
         self.name = name
@@ -40,9 +39,7 @@ def configure_register_time(monkeypatch):
     return calls
 
 
-def test_shard_processing(
-    monkeypatch, tmp_path
-):
+def test_shard_processing(monkeypatch, tmp_path):
     shard = tmp_path / "gazeta_000.parquet"
     dataset = FakeDataset([{"id": 1}, {"id": 2}, {"id": 3}])
     monkeypatch.setattr(pipeline, "get_shards", lambda path: [shard])
@@ -92,9 +89,7 @@ def test_shard_processing(
         ("amazon_polarity_train.parquet", "amazon_polarity"),
     ],
 )
-def test_dataset_detection(
-    monkeypatch, tmp_path, filename, expected_name
-):
+def test_dataset_detection(monkeypatch, tmp_path, filename, expected_name):
     shard = tmp_path / filename
     dataset = FakeDataset([1])
     monkeypatch.setattr(pipeline, "get_shards", lambda path: [shard])
@@ -103,16 +98,17 @@ def test_dataset_detection(
     monkeypatch.setattr(pipeline, "MetricsLogger", lambda path: Mock())
 
     pipeline.run_ray_data(
-        tmp_path / "input", tmp_path / "output", tmp_path / "tb", {},
+        tmp_path / "input",
+        tmp_path / "output",
+        tmp_path / "tb",
+        {},
         model_kwargs={},
     )
 
     assert dataset.map_batches_calls[0][1]["fn_args"] == [expected_name]
 
 
-def test_early_stopping(
-    monkeypatch, tmp_path
-):
+def test_early_stopping(monkeypatch, tmp_path):
     shards = [
         tmp_path / "gazeta_0.parquet",
         tmp_path / "ag_news_1.parquet",
@@ -140,9 +136,7 @@ def test_early_stopping(
     assert result["records_processed"] == 3
 
 
-def test_skip_existing_output(
-    monkeypatch, tmp_path
-):
+def test_skip_existing_output(monkeypatch, tmp_path):
     output_dir = tmp_path / "output"
     output_dir.mkdir()
     output_path = output_dir / "gazeta_0.parquet"
@@ -165,9 +159,7 @@ def test_skip_existing_output(
     metrics.close.assert_called_once_with()
 
 
-def test_empty_shards(
-    monkeypatch, tmp_path
-):
+def test_empty_shards(monkeypatch, tmp_path):
     metrics = Mock()
     monkeypatch.setattr(pipeline, "get_shards", lambda path: [])
     monkeypatch.setattr(pipeline, "MetricsLogger", lambda path: metrics)
@@ -186,9 +178,7 @@ def test_empty_shards(
     metrics.close.assert_called_once_with()
 
 
-def test_zero_elapsed(
-    monkeypatch, tmp_path
-):
+def test_zero_elapsed(monkeypatch, tmp_path):
     metrics = Mock()
     monkeypatch.setattr(pipeline, "get_shards", lambda path: [])
     monkeypatch.setattr(pipeline, "MetricsLogger", lambda path: metrics)
@@ -207,10 +197,9 @@ def test_zero_elapsed(
     metrics.log.assert_any_call("performance/throughput", 0.0)
 
 
-def test_directory_separators(
-    monkeypatch, tmp_path
-):
+def test_directory_separators(monkeypatch, tmp_path):
     seen = {}
+
     def get_shards(path):
         seen["input"] = path
         return []

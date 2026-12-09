@@ -11,6 +11,9 @@ openai>=1.30
 tensorboard>=2.16
 tqdm>=4.66
 dacite
+streamlit
+plotly
+pre-commit
 
 [dev]
 pytest>=8.0

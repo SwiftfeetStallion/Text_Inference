@@ -13,19 +13,16 @@ from text_inference.processing import process_batch
 from text_inference.storage import get_shards, read_parquet, write_parquet
 from text_inference.utils import get_model, log_mt, register_time_mt
 
-#log_config = ray.LoggingConfig(
-#    encoding="JSON",
-#    log_level=logging.DEBUG
-#)
-
 logger = logging.getLogger(__name__)
 
+
 @ray.remote
-def process_shard(input_path: str, output_path: str,
-                  model_config, batch_size: int=64, model_kwargs: dict={}) -> dict | None:
+def process_shard(
+    input_path: str, output_path: str, model_config, batch_size: int = 64, model_kwargs: dict = {}
+) -> dict | None:
     input_path = str(input_path).replace("\\", "/")
     output_path = str(output_path).replace("\\", "/")
-    
+
     if Path(output_path).exists():
         return None
 
@@ -36,9 +33,11 @@ def process_shard(input_path: str, output_path: str,
     worker_id = ray.get_runtime_context().get_actor_id()
     log_mt(logger, f"Worker {worker_id}. Processing shard {Path(input_path).name}")
 
-
-    dataset_name = [item for item in ["gazeta", "ag_news", "amazon_polarity"] 
-                    if Path(input_path).name.startswith(item)][0]
+    dataset_name = [
+        item
+        for item in ["gazeta", "ag_news", "amazon_polarity"]
+        if Path(input_path).name.startswith(item)
+    ][0]
 
     records, read_time = register_time_mt(read_parquet, input_path)
     log_mt(logger, f"Worker {worker_id}. Read {len(records)} records from the shard path")
@@ -49,7 +48,11 @@ def process_shard(input_path: str, output_path: str,
         output.extend(
             process_batch(
                 records[start : start + batch_size],
-                model, dataset_name=dataset_name, **model_kwargs))
+                model,
+                dataset_name=dataset_name,
+                **model_kwargs,
+            )
+        )
 
     _, write_time = register_time_mt(write_parquet, output, output_path)
     log_mt(logger, f"Worker {worker_id}. Shard was proccessed and saved. Result: {output}")
@@ -59,7 +62,7 @@ def process_shard(input_path: str, output_path: str,
         "read_time": read_time,
         "write_time": write_time,
         "total_time": time.perf_counter() - started,
-        "memory": process.memory_info().rss / (1024 ** 2)
+        "memory": process.memory_info().rss / (1024**2),
     }
 
 
@@ -68,16 +71,16 @@ def run_ray_remote(
     output_dir: str | Path,
     tb_dir: str | Path,
     model_config,
-    batch_size: int=64,
-    max_retries: int=4,
-    num_workers: int=4,
-    model_kwargs: dict={},
-    start_index: int=0,
-    early_stop: int=None) -> dict:
+    batch_size: int = 64,
+    max_retries: int = 4,
+    num_workers: int = 4,
+    model_kwargs: dict = {},
+    start_index: int = 0,
+    early_stop: int | None = None,
+) -> dict:
 
     tb_logger = MetricsLogger(tb_dir)
 
-    #ray.init(f"ray://localhost:{os.getenv('RAY_CLIENT_PORT')}", logging_config=log_config)
     ray.init(f"ray://localhost:{os.getenv('RAY_CLIENT_PORT')}")
 
     total_records = 0
@@ -89,20 +92,21 @@ def run_ray_remote(
         for shard_path in shards[start_index:]
     ]
 
-    if early_stop:
+    if early_stop is not None:
         paths = paths[:early_stop]
         logger.info(
-            f"Will process only {early_stop} shards according to the early stopping condition")
-
+            f"Will process only {early_stop} shards according to the early stopping condition"
+        )
 
     futures = [
         process_shard.options(max_retries=max_retries, num_cpus=num_workers).remote(
-            input_path, output_path,
-            model_config, batch_size, model_kwargs)
+            input_path, output_path, model_config, batch_size, model_kwargs
+        )
         for input_path, output_path in paths
     ]
 
-    for step, result in enumerate(ray.util.as_completed(futures)):
+    for step, obj_ref in enumerate(ray.util.as_completed(futures)):
+        result = ray.get(obj_ref)
         if not result:
             continue
         tb_logger.log("performance/shard_reading_time", result["read_time"], step)
@@ -110,7 +114,6 @@ def run_ray_remote(
         tb_logger.log_throughput(result["total"], result["total_time"], step)
         tb_logger.log("memory/stack_size_mb", result["memory"], step)
         total_records += result["total"]
-
 
     elapsed = time.perf_counter() - started
     tb_logger.log("performance/execution_time", elapsed)
@@ -121,5 +124,5 @@ def run_ray_remote(
         "backend": "ray_remote",
         "records_processed": total_records,
         "elapsed_seconds": elapsed,
-        "throughput_records_per_second": total_records / elapsed if elapsed else 0.0
+        "throughput_records_per_second": total_records / elapsed if elapsed else 0.0,
     }

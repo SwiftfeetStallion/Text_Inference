@@ -2,7 +2,7 @@ Metadata-Version: 2.4
 Name: distributed-inference-bench
 Version: 0.1.0
 Summary: Benchmarking distributed inference using Python, multiprocessing, and Ray
-Requires-Python: <3.12,>=3.10
+Requires-Python: >=3.11
 Description-Content-Type: text/markdown
 Requires-Dist: numpy>=1.24
 Requires-Dist: pandas>=2.0
@@ -17,6 +17,9 @@ Requires-Dist: openai>=1.30
 Requires-Dist: tensorboard>=2.16
 Requires-Dist: tqdm>=4.66
 Requires-Dist: dacite
+Requires-Dist: streamlit
+Requires-Dist: plotly
+Requires-Dist: pre-commit
 Provides-Extra: dev
 Requires-Dist: pytest>=8.0; extra == "dev"
 Requires-Dist: pytest-cov>=5.0; extra == "dev"
@@ -24,40 +27,143 @@ Requires-Dist: ruff>=0.5; extra == "dev"
 
 # Распределённый пакетный inference на Ray
 
+## Основная структура проекта
+
+```text
+├── README.md
+├── data
+│   └── shards
+├── scripts
+│   ├── run_inference.py
+│   └── run_streamlit.py
+├── src
+│   └── text_inference
+│       ├── data
+│       └── pipelines
+├── tests
+├── .env
+├── config.yml
+├── docker-compose.yml
+├── pyproject.toml
+└── requirements.txt
+```
+
+
+## Архитектура
+
+- Четыре способа запуска inference:
+  -  Sequential (последовательная обработка shards)
+  -  Multiprocessing (использование ThreadPoolExecutor) 
+  -  Ray data (локальный кластер из одного узла) 
+  -  Ray remote (кластер с тремя узлами) 
+
+- Возможность запуска с двумя моделями:
+  - Qwen - текстовая модель, запущенная на сервере через `llama.cpp` в своём контейнере
+
+  - E5 - модель embedding'ов, запущенная в отдельном контейнере с помощью `huggingface/text-embeddings-inference`
+
+- Изменение настроек в файле `config.yml`
+- Отслеживание состояния кластера ray через ray dashboard
+- Тесты в папке `tests`
+- Логирование и streamlit с результатами метрик кластера ray
+
 
 ## Установка
 
-Python 3.10 or 3.11 is recommended.
-
 ```bash
+git clone https://github.com/SwiftfeetStallion/Text_Inference.git
+
 cd RayProject
 python -m venv env
-env\Scripts\Activate.ps1
+env/Scripts/Activate.ps1 (Windows)
+source env/bin/activate (Linux)
 
 docker-compose up -d
-pip install -e .
+pip install -e ".[dev]"
 ```
 
 
 ## Сбор данных
 
+Папка с данными `data` уже есть в репозитории. Но можно всё равно запустить их сборку, изменив, например, директорию или размер shard.
+
 ```bash
 python src/text_inference/data/collect_data.py
 ```
 
-
-
-## 3. Запуск тестов
+## Запуск тестов
 
 ```bash
 pytest -q
 ```
 
-
-## 4. Запуск inference
+## Запуск inference
 
 ```bash
 python scripts/run_inference.py
 ```
 
-Все параметры запуска настраиваются в файле **config.yml**.
+**Параметры командной строки**:
+- `--config-path` - путь к файлу с настройками. По умолчанию равен **config.yml**
+- `--collect-data` - путь к данным. По умолчанию - **data/shards**
+
+
+## Эксперимент с отказоустойчивостью
+
+- Запустить `python scripts/run_inference.py` с настройками **ray remote**.
+- Отключить узел: `docker compose kill ray-worker-2`.
+- Проверить, что праграмма продолжает выполняться, а в директорию с результатами добавляются новые shard'ы.
+- Восстановить узел: `docker compose up -d ray-worker-2`.
+
+## Просмотр метрик в tensorboard
+
+```bash
+tensorboard --logdir [path]
+```
+
+## Графики ускорения в streamlit
+
+```bash
+streamlit run scripts/run_streamlit.py
+```
+
+**Параметры командной строки**:
+- `--input-dir` - путь к директории с собранными метриками в формате json. По умолчанию равен **output/metrics**
+- `--output-dir` - путь к папке для сохранения итогового результата в формате csv. По умолчанию - **streamlit/metrics**
+- `--csv_path` - путь к файлу csv, содержащему таблицу метрик. Если предоставлен, программа возьмёт результаты оттуда, игнорируя предыдущие 2 параметра. По умолчанию - **None**
+
+## Результаты
+
+Ниже показаны графики запуска ray remote на кластере с двумя узлами и разным количеством используемых CPU.
+
+#### Ускорение в зависимости от числа ядер
+
+<img src="imgs/speedup.png">
+
+#### Время исполнения при разном количестве CPU
+
+<img src="imgs/execution_time.png">
+
+#### Иллюстрация закона Амдала
+
+<img src="imgs/amdal_low.png">
+
+#### Сравнительная таблица
+
+<img src="imgs/table.png">
+
+## Пример повторного выполнения задачи в случае провала
+
+<img src="imgs/cluster_job.png">
+
+Здесь изначально было 20 задач, но 3 не смогли завершиться успешно, поэтому были назначены ещё 3. Всего стало 23.
+
+## Сравнение подходов
+
+| Метод  | Время (сек.) |  Число строк (тыс.) | Число строк в секунду|
+|-------|-----|-------|---------|
+| Sequential | 525  | 25 | 48 |
+| Multiprocessing   | 554 | 25   | 45 |
+| Ray data   | 2984  | 25   | 8 |
+| Ray remote (4 tasks/node)  | 567  | 25  | 44 |
+| Ray remote (1 tasks/node)  | 1843  | 25  | 13 |

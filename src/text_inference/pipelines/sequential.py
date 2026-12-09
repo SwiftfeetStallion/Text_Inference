@@ -16,9 +16,10 @@ def run_sequential(
     tb_dir: str | Path,
     model,
     batch_size: int = 64,
-    model_kwargs: dict={},
-    start_index: int=0,
-    early_stop: int=None) -> dict:
+    model_kwargs: dict = {},
+    start_index: int = 0,
+    early_stop: int | None = None,
+) -> dict:
 
     logger = logging.getLogger(__name__)
     tb_logger = MetricsLogger(tb_dir)
@@ -35,14 +36,15 @@ def run_sequential(
 
         logger.debug(f"Processing shard {Path(shard_path).name}")
 
-        dataset_name = [item for item in ["gazeta", "ag_news", "amazon_polarity"] 
-                        if Path(shard_path).name.startswith(item)][0]
+        dataset_name = [
+            item
+            for item in ["gazeta", "ag_news", "amazon_polarity"]
+            if Path(shard_path).name.startswith(item)
+        ][0]
 
-        
         records = register_time(
-            read_parquet, tb_logger,
-            "performance/shard_reading_time", step,
-            shard_path)
+            read_parquet, tb_logger, "performance/shard_reading_time", step, shard_path
+        )
 
         logger.debug(f"Read {len(records)} records from the shard path")
 
@@ -52,26 +54,29 @@ def run_sequential(
             processed.extend(
                 process_batch(
                     records[start : start + batch_size],
-                    model, dataset_name=dataset_name, **model_kwargs))
+                    model,
+                    dataset_name=dataset_name,
+                    **model_kwargs,
+                )
+            )
 
         tb_logger.log_throughput(len(processed), time.perf_counter() - start_shard, step)
         tb_logger.log_memory(step)
 
-
         register_time(
-            write_parquet, tb_logger,
-            "performance/shard_writing_time", step,
-            processed, output_path)
+            write_parquet, tb_logger, "performance/shard_writing_time", step, processed, output_path
+        )
 
         logger.debug(f"Shard was proccessed and saved. Result: {processed}")
 
         total_records += len(processed)
-        step += (len(processed) // batch_size + 1)
+        step += len(processed) // batch_size + 1
 
-        if early_stop and shard_idx + 1 >= early_stop:
+        if early_stop is not None and shard_idx + 1 >= early_stop:
             logger.info(
                 f"{early_stop} shards were processed. \
-                Early stopping condition is achieved. Stopping execution")
+                Early stopping condition is achieved. Stopping execution"
+            )
             break
 
     elapsed = time.perf_counter() - started
@@ -83,5 +88,5 @@ def run_sequential(
         "backend": "sequential",
         "records_processed": total_records,
         "elapsed_seconds": elapsed,
-        "throughput_records_per_second": total_records / elapsed if elapsed else 0.0
+        "throughput_records_per_second": total_records / elapsed if elapsed else 0.0,
     }
