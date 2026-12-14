@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import json
 
 from openai import OpenAI
 from openai.types.chat import ChatCompletionMessageParam
@@ -65,12 +66,20 @@ class TextModel:
         Answer only with a number corresponding to the chosen class name
         (numeration starts from zero).
         Return a JSON array.
+
+        Example:
+        Input texts: [
+        'id': 1, 'text': 'I love football',
+        'id': 2, 'text': 'he has started his own business today', 
+        'id': 3, 'text': 'A basketball team has shown amazing results']
+
+        Your answer: [1, 2, 1]
         """
         messages: list[ChatCompletionMessageParam] = [{"role": "system", "content": system_prompt}]
         messages.append(
             {
                 "role": "user",
-                "content": str([{"id": id, "text": text} for id, text in enumerate(texts)]),
+                "content": str([{"id": id, "text": text[:500]} for id, text in enumerate(texts)]),
             }
         )
 
@@ -80,4 +89,4 @@ class TextModel:
 
         self.logger.debug(f"API response: {response}")
 
-        return response.choices[0].message.content
+        return json.loads(response.choices[0].message.content)

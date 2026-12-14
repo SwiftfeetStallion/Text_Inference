@@ -135,8 +135,17 @@ streamlit run scripts/run_streamlit.py
 
 | Метод  | Время (сек.) |  Число строк (тыс.) | Число строк в секунду|
 |-------|-----|-------|---------|
-| Sequential | 525  | 25 | 48 |
+| Sequential | 525  | 25 | **48** |
 | Multiprocessing   | 554 | 25   | 45 |
 | Ray data   | 2984  | 25   | 8 |
 | Ray remote (4 tasks/node)  | 567  | 25  | 44 |
 | Ray remote (1 tasks/node)  | 1843  | 25  | 13 |
+||||
+| Sequential | 2476  | 100 | 40 |
+| Multiprocessing   | 2201 | 100   | **45** |
+| Ray data   | 10046  | 100   | 10 |
+| Ray remote (1 tasks/node)  | 2360  | 100  | 40 |
+
+## Ограничения
+
+На копмьютере с 16ГБ RAM запуск ray remote с 1 CPU на задачу может вызывать ошибку OOM. Чтобы избежать подобной ситуации, можно увеличить параметр `num_workers` в **config.yml**, а также отключить один из узлов кластера: `docker compose kill ray-worker-2`.  

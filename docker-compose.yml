@@ -2,7 +2,6 @@ services:
   ray-head:
     image: nameofmyuser/ray:2.61.0
     container_name: ray-head
-    shm_size: "4g" # shared memory size in gb
     env_file: .env
     volumes:
       - ./output:/app/output
@@ -22,7 +21,6 @@ services:
   ray-worker-1:
     image: nameofmyuser/ray:2.61.0
     container_name: ray-worker-1
-    shm_size: "4g"
     env_file: .env
     volumes:
       - ./output:/app/output
@@ -37,7 +35,6 @@ services:
   ray-worker-2:
     image: nameofmyuser/ray:2.61.0
     container_name: ray-worker-2
-    shm_size: "4g"
     env_file: .env
     volumes:
       - ./output:/app/output

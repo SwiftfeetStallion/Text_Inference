@@ -56,6 +56,8 @@ def main():
 
     set_logger(config)
 
+    result = None
+
     if args.collect_data:
         total = collect_dataset(config.data.data_dir, config.data.shard_size, config.data.split)
         logger.info(f"Collected {total} texts to {config.data.data_dir}.")
@@ -144,7 +146,11 @@ def main():
                          Options: sequential, multiprocessing, ray_data, ray_remote."
         )
 
-    logger.info("Result metrics: %s", result)
+    if result:
+        logger.info("Inference completed successfully.")
+        logger.info("Result metrics: %s", result)
+    else:
+        logger.error("Inference failed. No result metrics available.")
 
 
 if __name__ == "__main__":
