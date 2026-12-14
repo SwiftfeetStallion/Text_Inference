@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import logging
 import json
+import logging
 
 from openai import OpenAI
 from openai.types.chat import ChatCompletionMessageParam
