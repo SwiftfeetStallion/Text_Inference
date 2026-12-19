@@ -56,7 +56,7 @@ env/Scripts/Activate.ps1
 docker-compose up -d
 pip install -e ".[dev]"
 
-$env:RAY_AUTH_MODE="disabled"  # отключение аунентификации для ray remote
+$env:RAY_AUTH_MODE="disabled"  # отключение аутентификации для ray remote
 ```
 
 Отдельно docker-образы для кластера ray и модели можно скачать так:
