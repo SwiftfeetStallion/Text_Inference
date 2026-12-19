@@ -17,9 +17,16 @@ jobs:
         python-version: ["3.11"]
 
     steps:
-      # Clone the repo
+      # Clone the repository
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Verify dataset
+        run: |
+          git lfs ls-files
+          ls -lh data/
 
 
       - name: Set up Python
