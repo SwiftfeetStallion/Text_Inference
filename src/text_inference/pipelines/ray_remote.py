@@ -7,11 +7,14 @@ from pathlib import Path
 
 import psutil
 import ray
+from dotenv import find_dotenv, load_dotenv
 
 from text_inference.metrics import MetricsLogger
 from text_inference.processing import process_batch
 from text_inference.storage import get_shards, read_parquet, write_parquet
 from text_inference.utils import get_model, log_mt, register_time_mt
+
+load_dotenv(find_dotenv())
 
 logger = logging.getLogger(__name__)
 
@@ -105,8 +108,7 @@ def run_ray_remote(
         for input_path, output_path in paths
     ]
 
-    for step, obj_ref in enumerate(ray.util.as_completed(futures)):
-        result = ray.get(obj_ref)
+    for step, result in enumerate(ray.util.as_completed(futures)):
         if not result:
             continue
         tb_logger.log("performance/shard_reading_time", result["read_time"], step)

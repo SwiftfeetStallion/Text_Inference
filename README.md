@@ -51,8 +51,7 @@ git clone https://github.com/SwiftfeetStallion/Text_Inference.git
 
 cd Text_Inference
 python3.11 -m venv env
-env/Scripts/Activate.ps1 (Windows)
-source env/bin/activate (Linux)
+env/Scripts/Activate.ps1
 
 docker-compose up -d
 pip install -e ".[dev]"
