@@ -24,6 +24,9 @@
 
 ## Архитектура
 
+<img src="imgs/architecture.png">
+
+Особенности:
 - Четыре способа запуска inference:
   -  Sequential (последовательная обработка shards)
   -  Multiprocessing (использование ThreadPoolExecutor) 
@@ -38,7 +41,7 @@
 - Изменение настроек в файле `config.yml`
 - Отслеживание состояния кластера ray через ray dashboard
 - Тесты в папке `tests`
-- Логирование и streamlit с результатами метрик кластера ray
+- Логирование метрик в tensorboard, streamlit с результатами масштабирования
 
 
 ## Установка
@@ -55,10 +58,17 @@ docker-compose up -d
 pip install -e ".[dev]"
 ```
 
+Отдельно docker-образы для кластера ray и модели можно скачать так:
+
+```bash
+docker pull nameofmyuser/ray:2.61.0
+docker pull nameofmyuser/emb-model:latest
+```
+
 
 ## Сбор данных
 
-Папка с данными `data` уже есть в репозитории. Но можно всё равно запустить их сборку, изменив, например, директорию или размер shard.
+Папка с данными `data` уже есть в git lfs. Но можно всё равно запустить их сборку, изменив, например, директорию или размер shard.
 
 ```bash
 python src/text_inference/data/collect_data.py
@@ -78,14 +88,14 @@ python scripts/run_inference.py
 
 **Параметры командной строки**:
 - `--config-path` - путь к файлу с настройками. По умолчанию равен **config.yml**
-- `--collect-data` - путь к данным. По умолчанию - **data/shards**
+- `--collect-data` - отвечает за запуск сборки данных. По умолчанию - **False**
 
 
 ## Эксперимент с отказоустойчивостью
 
 - Запустить `python scripts/run_inference.py` с настройками **ray remote**.
 - Отключить узел: `docker compose kill ray-worker-2`.
-- Проверить, что праграмма продолжает выполняться, а в директорию с результатами добавляются новые shard'ы.
+- Проверить в ray dashboard, что праграмма продолжает выполняться.
 - Восстановить узел: `docker compose up -d ray-worker-2`.
 
 ## Просмотр метрик в tensorboard
@@ -106,6 +116,34 @@ streamlit run scripts/run_streamlit.py
 - `--csv_path` - путь к файлу csv, содержащему таблицу метрик. Если предоставлен, программа возьмёт результаты оттуда, игнорируя предыдущие 2 параметра. По умолчанию - **None**
 
 ## Результаты
+
+### Графики метрик
+
+Ниже показаны графики основных метрик при запуске каждого из 4-х способов inference на 100 000 текстах.
+
+#### Sequential mode
+
+<img src="imgs/seq_time.jpg">
+<img src="imgs/seq_mem.jpg">
+
+#### Multiprocessing mode
+
+<img src="imgs/mul_time.jpg">
+<img src="imgs/mul_mem.jpg">
+
+#### Ray data mode
+
+<img src="imgs/data_time.jpg">
+<img src="imgs/data_mem.jpg">
+
+#### Ray remote mode
+
+<img src="imgs/rem_time.jpg">
+<img src="imgs/rem_mem.jpg">
+
+В случае с ray-remote и sequential пропускная способность возрастает после обработки первых нескольких shard'ов, тогда как время исполнения, чтения и записи падает.
+
+### Масштабирование
 
 Ниже показаны графики запуска ray remote на кластере с двумя узлами и разным количеством используемых CPU.
 
@@ -131,9 +169,9 @@ streamlit run scripts/run_streamlit.py
 
 Здесь изначально было 20 задач, но 3 не смогли завершиться успешно, поэтому были назначены ещё 3. Всего стало 23.
 
-## Сравнение подходов
+## Сравнение подходов при запуске на различном количестве текстов
 
-| Метод  | Время (сек.) |  Число строк (тыс.) | Число строк в секунду|
+| Метод  | Время (сек.) |  Число текстов (тыс.) | Число текстов в секунду|
 |-------|-----|-------|---------|
 | Sequential | 525  | 25 | **48** |
 | Multiprocessing   | 554 | 25   | 45 |

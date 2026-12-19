@@ -946,7 +946,7 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=5.0" },
     { name = "pyyaml", specifier = ">=6.0" },
-    { name = "ray", extras = ["default"], specifier = ">=2.30" },
+    { name = "ray", extras = ["default"], specifier = "==2.61.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.5" },
     { name = "streamlit" },
     { name = "tensorboard", specifier = ">=2.16" },
