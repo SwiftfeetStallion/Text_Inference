@@ -49,8 +49,8 @@
 ```bash
 git clone https://github.com/SwiftfeetStallion/Text_Inference.git
 
-cd RayProject
-python -m venv env
+cd Text_Inference
+python3.11 -m venv env
 env/Scripts/Activate.ps1 (Windows)
 source env/bin/activate (Linux)
 
@@ -63,6 +63,9 @@ pip install -e ".[dev]"
 ```bash
 docker pull nameofmyuser/ray:2.61.0
 docker pull nameofmyuser/emb-model:latest
+
+
+docker run -d --name emb-model --env-file .env -p 8002:8080 -v e5-data:/data --restart unless-stopped nameofmyuser/emb-model
 ```
 
 
