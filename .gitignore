@@ -14,5 +14,3 @@ output_1/
 .coverage
 *.log
 *.egg-info/
-
-*.parquet
